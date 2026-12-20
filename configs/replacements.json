@@ -1,0 +1,146 @@
+[
+    {
+        "old_file": "S1/I03/I03_R1/S1_I03_R1_PICT3583.JPG",
+        "old_sequence": "SER_S1#I03#1#1169",
+        "new_file": "S1/I03/I03_R1/S1_I03_R1_PICT0501.JPG",
+        "new_sequence": "SER_S1#I03#1#168",
+        "location": "I03",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/I03/I03_R1/S1_I03_R1_PICT3721.JPG",
+        "old_sequence": "SER_S1#I03#1#1202",
+        "new_file": "S1/I03/I03_R1/S1_I03_R1_PICT0786.JPG",
+        "new_sequence": "SER_S1#I03#1#263",
+        "location": "I03",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/I03/I03_R1/S1_I03_R1_PICT3733.JPG",
+        "old_sequence": "SER_S1#I03#1#1206",
+        "new_file": "S1/I03/I03_R1/S1_I03_R1_PICT1860.JPG",
+        "new_sequence": "SER_S1#I03#1#621",
+        "location": "I03",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/I03/I03_R1/S1_I03_R1_PICT3736.JPG",
+        "old_sequence": "SER_S1#I03#1#1207",
+        "new_file": "S1/I03/I03_R1/S1_I03_R1_PICT0960.JPG",
+        "new_sequence": "SER_S1#I03#1#321",
+        "location": "I03",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/I03/I03_R1/S1_I03_R1_PICT3971.JPG",
+        "old_sequence": "SER_S1#I03#1#1279",
+        "new_file": "S1/I03/I03_R1/S1_I03_R1_PICT5402.JPG",
+        "new_sequence": "SER_S1#I03#1#1753",
+        "location": "I03",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/I03/I03_R1/S1_I03_R1_PICT3974.JPG",
+        "old_sequence": "SER_S1#I03#1#1280",
+        "new_file": "S1/I03/I03_R1/S1_I03_R1_PICT1383.JPG",
+        "new_sequence": "SER_S1#I03#1#462",
+        "location": "I03",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/N08/N08_R1/S1_N08_R1_PICT0243.JPG",
+        "old_sequence": "SER_S1#N08#1#78",
+        "new_file": "S1/N08/N08_R1/S1_N08_R1_PICT0318.JPG",
+        "new_sequence": "SER_S1#N08#1#103",
+        "location": "N08",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/N08/N08_R1/S1_N08_R1_PICT0411.JPG",
+        "old_sequence": "SER_S1#N08#1#134",
+        "new_file": "S1/N08/N08_R1/S1_N08_R1_PICT0186.JPG",
+        "new_sequence": "SER_S1#N08#1#59",
+        "location": "N08",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/N08/N08_R1/S1_N08_R1_PICT0507.JPG",
+        "old_sequence": "SER_S1#N08#1#166",
+        "new_file": "S1/N08/N08_R1/S1_N08_R1_PICT0546.JPG",
+        "new_sequence": "SER_S1#N08#1#179",
+        "location": "N08",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/O05/O05_R1/S1_O05_R1_PICT3584.JPG",
+        "old_sequence": "SER_S1#O05#1#1154",
+        "new_file": "S1/O05/O05_R1/S1_O05_R1_PICT6369.JPG",
+        "new_sequence": "SER_S1#O05#1#1939",
+        "location": "O05",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/O05/O05_R1/S1_O05_R1_PICT3590.JPG",
+        "old_sequence": "SER_S1#O05#1#1156",
+        "new_file": "S1/O05/O05_R1/S1_O05_R1_PICT4932.JPG",
+        "new_sequence": "SER_S1#O05#1#1460",
+        "location": "O05",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/O05/O05_R1/S1_O05_R1_PICT3593.JPG",
+        "old_sequence": "SER_S1#O05#1#1157",
+        "new_file": "S1/O05/O05_R1/S1_O05_R1_PICT3168.JPG",
+        "new_sequence": "SER_S1#O05#1#1048",
+        "location": "O05",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/O05/O05_R1/S1_O05_R1_PICT3596.JPG",
+        "old_sequence": "SER_S1#O05#1#1158",
+        "new_file": "S1/O05/O05_R1/S1_O05_R1_PICT1890.JPG",
+        "new_sequence": "SER_S1#O05#1#622",
+        "location": "O05",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/O05/O05_R1/S1_O05_R1_PICT3848.JPG",
+        "old_sequence": "SER_S1#O05#1#1198",
+        "new_file": "S1/O05/O05_R1/S1_O05_R1_PICT5727.JPG",
+        "new_sequence": "SER_S1#O05#1#1725",
+        "location": "O05",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/O05/O05_R1/S1_O05_R1_PICT3980.JPG",
+        "old_sequence": "SER_S1#O05#1#1203",
+        "new_file": "S1/O05/O05_R1/S1_O05_R1_PICT1515.JPG",
+        "new_sequence": "SER_S1#O05#1#497",
+        "location": "O05",
+        "label": "empty",
+        "split": "train"
+    },
+    {
+        "old_file": "S1/O05/O05_R1/S1_O05_R1_PICT4351.JPG",
+        "old_sequence": "SER_S1#O05#1#1304",
+        "new_file": "S1/O05/O05_R1/S1_O05_R1_PICT0981.JPG",
+        "new_sequence": "SER_S1#O05#1#319",
+        "location": "O05",
+        "label": "empty",
+        "split": "train"
+    }
+]

@@ -160,3 +160,84 @@ process. Validation and test partitions were unchanged.
 | Validation | 25 | 25 |
 | Test | 25 | 25 |
 | Total | 168 | 167 |
+
+## Corrupted Image Handling
+
+### Detection
+
+During the full-resolution image download, 16 out of 78,901
+selected images repeatedly failed JPEG validation.
+
+All affected samples belonged to the training split and
+were labeled as empty.
+
+| Camera | Invalid images | Available candidates |
+|--------|---------------:|---------------------:|
+| I03    | 6              | 1,447                |
+| N08    | 3              | 189                  |
+| O05    | 7              | 1,422                |
+| Total  | 16             | 3,058                |
+
+### Replacement Strategy
+
+Invalid images were replaced using a deterministic candidate
+selection procedure with a random seed of 42.
+
+Each replacement satisfied the following constraints.
+
+- Same camera location as the original sample.
+- Same empty class label.
+- Training split membership.
+- Previously unused sequence identifier.
+- Previously unused image file.
+- Successful JPEG decoding.
+
+No validation or test samples were modified.
+No animal samples were removed or replaced.
+
+The replacement mapping is stored in
+`configs/replacements.json`.
+
+### Reproducibility
+
+The original manifest was preserved before applying replacements.
+
+Repeated execution of the replacement procedure produced
+an identical final manifest, verified through SHA-256 checksums.
+
+| Artifact | SHA-256 |
+|----------|---------|
+| Original manifest | `b59a01f62da120d36febb1501458f03acf52773d29481ef6eeb2fce2c05c64b6` |
+| Final manifest | `2ed20f70fd9f97ac52e4ab1bbda9ccb80c3b0372e79ef336fa3a4caae33a804b` |
+| Replacement mapping | `29507af5d9a589cad006c607f9cec123efba33b080a4bbecc423afa571e02f66` |
+
+## Final Dataset Integrity
+
+A complete image integrity check was performed after
+applying all replacements.
+
+| Metric | Result |
+|--------|-------:|
+| Total images | 78,901 |
+| Valid images | 78,901 |
+| Missing images | 0 |
+| Corrupted images | 0 |
+| Replaced images | 16 |
+| Dataset size | 46.929 GiB |
+| Verification time | 347.64 seconds |
+| Image integrity rate | 100.00% |
+
+The integrity check confirms file availability and JPEG
+decodability. Annotation accuracy requires separate evaluation.
+
+### Final Dataset Distribution
+
+| Split | Empty | Animal | Total |
+|-------|------:|-------:|------:|
+| Train | 27,240 | 14,760 | 42,000 |
+| Validation | 14,982 | 2,269 | 17,251 |
+| Test | 16,724 | 2,926 | 19,650 |
+| Total | 58,946 | 19,955 | 78,901 |
+
+The replacement procedure preserved class frequencies,
+camera frequencies and split sizes.
