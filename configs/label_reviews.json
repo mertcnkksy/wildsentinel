@@ -1,0 +1,30 @@
+[
+    {
+        "sequence_id": "SER_S1#I09#1#1642",
+        "file_name": "S1/I09/I09_R1/S1_I09_R1_PICT4917.JPG",
+        "location": "I09",
+        "split": "train",
+        "original_label": "elephant",
+        "review_status": "ambiguous",
+        "reason": "Visual similarity to empty samples under severe occlusion",
+        "reference_file": "S1/I09/I09_R1/S1_I09_R1_PICT4950.JPG",
+        "reference_label": "empty",
+        "dhash_distance": 0,
+        "pixel_identical_after_crop": false,
+        "action": "retain_pending_review"
+    },
+    {
+        "sequence_id": "SER_S1#I09#1#331",
+        "file_name": "S1/I09/I09_R1/S1_I09_R1_PICT0984.JPG",
+        "location": "I09",
+        "split": "train",
+        "original_label": "elephant",
+        "review_status": "ambiguous",
+        "reason": "Visual similarity to empty samples under severe occlusion",
+        "reference_file": "S1/I09/I09_R1/S1_I09_R1_PICT0987.JPG",
+        "reference_label": "empty",
+        "dhash_distance": 1,
+        "pixel_identical_after_crop": false,
+        "action": "retain_pending_review"
+    }
+]

@@ -1,0 +1,22 @@
+{
+    "manifest_path": "data/processed/manifest.csv",
+    "image_dir": "data/images",
+    "output_dir": "data/analysis",
+    "split": "train",
+    "hash_algorithm": "dhash",
+    "hash_size": 8,
+    "hash_bits": 64,
+    "remove_info_strip": true,
+    "max_workers": 8,
+    "batch_size": 100,
+    "progress_interval": 1000,
+    "cache_path": "data/analysis/hash_cache.sqlite3",
+    "error_log": "data/analysis/hash_errors.csv",
+    "report_path": "data/analysis/hash_report.json",
+    "comparison": {
+        "same_camera_only": true,
+        "empty_vs_animal": true,
+        "distance_thresholds": [0, 3, 5, 10, 15],
+        "automatic_removal": false
+    }
+}
