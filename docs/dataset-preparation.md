@@ -129,3 +129,34 @@ validation data.
 
 All counts describe selected metadata records.
 Image download and decoding verification are pending.
+
+## 10. Camera Location Retention
+
+The original dataset contained 168 camera locations.
+After filtering and random undersampling, 167 locations
+remained represented in the final manifest.
+
+Camera I11 was assigned to the training partition and
+originally contained 11 images:
+
+- 6 empty images
+- 5 human images
+- 0 animal images
+
+After sequence grouping and label filtering, two
+eligible empty sequences remained.
+
+Neither sequence was selected during random
+undersampling with seed 42.
+
+Consequently, I11 was absent from the final manifest.
+
+No eligible animal records were lost during this
+process. Validation and test partitions were unchanged.
+
+| Partition | Assigned locations | Final locations |
+|---|---:|---:|
+| Train | 118 | 117 |
+| Validation | 25 | 25 |
+| Test | 25 | 25 |
+| Total | 168 | 167 |

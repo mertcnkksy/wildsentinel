@@ -1,0 +1,120 @@
+"""Prepare the WildSentinel dataset manifest."""
+
+from pathlib import Path
+
+from wildsentinel.config import load_config
+from wildsentinel.data.metadata import load_metadata
+from wildsentinel.data.sequences import group_images_by_sequence
+from wildsentinel.data.labels import (
+    build_sequence_labels,
+    filter_sequence_labels,
+)
+from wildsentinel.data.records import build_records
+from wildsentinel.data.split import split_locations, split_records
+from wildsentinel.data.species import (
+    select_top_species,
+    filter_selected_species,
+)
+from wildsentinel.data.sampling import undersample_empty
+from wildsentinel.data.manifest import write_manifest
+
+
+def main() -> None:
+    """Run the complete dataset preparation pipeline."""
+
+    config = load_config("configs/dataset.json")
+    sampling = config["sampling"]
+
+    if sampling["strategy"] != "random_undersampling":
+        raise ValueError("Unsupported sampling strategy")
+
+    if not all(
+        sampling[key] is True
+        for key in (
+            "preserve_all_animals",
+            "preserve_validation",
+            "preserve_test",
+        )
+    ):
+        raise ValueError("Unsupported preservation settings")
+
+    print("Loading metadata...")
+    data = load_metadata(config["metadata_path"])
+
+    print("Grouping sequences...")
+    sequences = group_images_by_sequence(data["images"])
+
+    print("Normalizing labels...")
+    labels = build_sequence_labels(
+        data["annotations"],
+        data["categories"],
+    )
+
+    filtered = filter_sequence_labels(labels)
+
+    print("Building records...")
+    records = build_records(sequences, filtered)
+
+    print("Splitting camera locations...")
+    locations = split_locations(
+        records,
+        config["split_ratios"],
+        config["seed"],
+    )
+
+    splits = split_records(records, locations)
+
+    print("Selecting species...")
+    species = select_top_species(
+        splits["train"],
+        config["num_species"],
+    )
+
+    selected = {
+        name: filter_selected_species(group, species)
+        for name, group in splits.items()
+    }
+
+    print("Applying undersampling...")
+    final = {
+        "train": undersample_empty(
+            selected["train"],
+            sampling["train_size"],
+            config["seed"],
+        ),
+        "val": selected["val"],
+        "test": selected["test"],
+    }
+
+    total = sum(len(group) for group in final.values())
+
+    if total != config["sample_size"]:
+        raise ValueError(f"Unexpected dataset size: {total}")
+
+    for key in ("sequence_id", "file_name"):
+        unique = {
+            record[key]
+            for group in final.values()
+            for record in group
+        }
+
+        if len(unique) != total:
+            raise ValueError(f"Duplicate {key} detected")
+
+    output = Path(config["output_dir"]) / "manifest.csv"
+
+    print("Writing manifest...")
+    count = write_manifest(final, output)
+
+    print("\nDataset preparation complete")
+
+    for name, group in final.items():
+        print(f"{name}: {len(group):,}")
+
+    print(f"Species: {len(species)}")
+    print(f"Total records: {count:,}")
+    print(f"Manifest: {output}")
+
+
+if __name__ == "__main__":
+    main()
