@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+
+# Dataset
+data/
+
+# Model weights
+*.pt
+*.pth
+*.onnx
+*.tflite
+
+# Experiments
+runs/
+checkpoints/
+logs/
+
+# Environment variables
+.env
+
+# IDE
+.vscode/
+.idea/
