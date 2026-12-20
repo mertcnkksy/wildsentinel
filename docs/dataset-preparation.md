@@ -1,0 +1,131 @@
+# Dataset Preparation
+
+## 1. Dataset
+
+WildSentinel uses Snapshot Serengeti Season 1,
+provided through the LILA BC repository.
+
+Source: https://lila.science/datasets/snapshot-serengeti
+
+| Metric | Count |
+|---|---:|
+| Original images | 411,414 |
+| Annotations | 412,858 |
+| Categories | 61 |
+| Camera locations | 168 |
+| Unique sequences | 148,226 |
+
+## 2. Representative Frame Selection
+
+Camera traps produce sequences of temporally
+related images.
+
+To reduce redundancy, one representative frame
+was selected from each sequence.
+
+Frames were sorted by frame number and filename.
+The middle frame was selected deterministically.
+
+This reduced the candidate image count by 63.97%.
+
+Sequence-level labels may introduce label noise
+when animals are absent from the selected frame.
+
+## 3. Label Normalization
+
+The following categories were merged into lion:
+
+- lionmale
+- lionfemale
+- lioncub
+
+Human, fire, otherbird, rodents, reptiles and
+insectspider categories were excluded.
+
+Sequences containing multiple distinct normalized
+categories were also excluded.
+
+Remaining records: 144,950.
+
+## 4. Camera-Based Splitting
+
+Camera locations were partitioned using seed 42.
+
+| Split | Locations | Records |
+|---|---:|---:|
+| Train | 118 | 107,290 |
+| Validation | 25 | 17,560 |
+| Test | 25 | 20,100 |
+
+No camera location was shared between splits.
+
+This protocol evaluates generalization to previously
+unseen camera locations.
+
+## 5. Species Selection
+
+The 12 most frequent animal categories were selected
+using training records exclusively.
+
+After filtering, 142,492 records remained,
+including 19,955 animal records.
+
+## 6. Random Undersampling
+
+The original training subset contained 105,591
+records, of which 90,831 were empty.
+
+Random undersampling without replacement was
+applied exclusively to empty training records.
+
+The training size was set to 42,000 to retain the
+original training budget while preserving every
+eligible animal record.
+
+Validation and test records were retained in full
+after species filtering.
+
+The final dataset size follows directly from:
+
+42,000 + 17,251 + 19,650 = 78,901
+
+This approach aims to reduce class imbalance and
+computational requirements while preserving rare
+animal examples and evaluation distributions.
+
+The effect on model performance remains to be
+evaluated experimentally.
+
+## 7. Final Dataset Distribution
+
+| Split | Empty | Animal | Total |
+|---|---:|---:|---:|
+| Train | 27,240 | 14,760 | 42,000 |
+| Validation | 14,982 | 2,269 | 17,251 |
+| Test | 16,724 | 2,926 | 19,650 |
+| Total | 58,946 | 19,955 | 78,901 |
+
+## 8. Integrity Checks
+
+- Unique sequence identifiers: 78,901
+- Duplicate sequence identifiers: 0
+- Lost eligible animal records: 0
+- Shared camera locations: 0
+- Random seed: 42
+
+## 9. Limitations
+
+The dataset covers a single season and a restricted
+set of animal categories.
+
+Some species have limited test support.
+
+Sequence-level annotations do not guarantee that
+the selected frame visibly contains the animal.
+
+Undersampling changes the training class distribution.
+Classification thresholds will be selected using
+validation data.
+
+All counts describe selected metadata records.
+Image download and decoding verification are pending.
