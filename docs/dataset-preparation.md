@@ -241,3 +241,59 @@ decodability. Annotation accuracy requires separate evaluation.
 
 The replacement procedure preserved class frequencies,
 camera frequencies and split sizes.
+
+## End-to-End Manifest Reproducibility
+
+### Experimental Setup
+
+The dataset preparation pipeline was executed in an isolated
+temporary directory using the original Snapshot Serengeti S01
+metadata and the project configuration files.
+
+The experiment regenerated the manifest without requiring
+previously downloaded images or an existing manifest.
+
+The pipeline automatically applied all 16 predefined replacements
+before writing the final manifest.
+
+### Experimental Results
+
+| Metric | Result |
+|--------|-------:|
+| Input image metadata records | 411,414 |
+| Training records | 42,000 |
+| Validation records | 17,251 |
+| Test records | 19,650 |
+| Total output records | 78,901 |
+| Animal species | 12 |
+| Automatic replacements | 16 |
+| Manifest generation time | 5.49 seconds |
+| SHA-256 match | Passed |
+| Byte-level equality | Passed |
+| Existing manifest preserved | Passed |
+| Temporary directory cleanup | Passed |
+
+### Deterministic Processing
+
+Reproducibility is supported by the following mechanisms.
+
+- Fixed random seed of 42.
+- Deterministic representative frame selection.
+- Camera-based dataset partitioning.
+- Training-only species selection.
+- Deterministic empty-frame undersampling.
+- Version-controlled replacement mapping.
+- Stable manifest row ordering.
+- Atomic manifest writing with read-back verification.
+
+### Verification Scope
+
+The regenerated manifest was byte-for-byte identical to the
+previously validated manifest.
+
+The experiment demonstrates manifest reproducibility in the
+tested software environment. Image downloading, model training
+and cross-platform reproducibility require separate verification.
+
+The reported generation time excludes image downloading and
+full-resolution JPEG integrity verification.
