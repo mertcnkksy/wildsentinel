@@ -1,0 +1,13 @@
+{
+    "seed": 42,
+    "sample_size": 60000,
+    "num_species": 12,
+    "split_ratios": {
+        "train": 0.70,
+        "val": 0.15,
+        "test": 0.15
+    },
+    "metadata_path": "data/raw/SnapshotSerengetiS01.json",
+    "image_dir": "data/images",
+    "output_dir": "data/processed"
+}
