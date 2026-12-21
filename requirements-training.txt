@@ -1,0 +1,27 @@
+# WildSentinel training environment
+# Tested with Python 3.12.16 on Linux x86_64
+#
+# Install CUDA-enabled PyTorch first:
+# uv pip install torch==2.13.0 torchvision==0.28.0 \
+#     --index-url https://download.pytorch.org/whl/cu132
+#
+# Then install the remaining dependencies:
+# uv pip install -r requirements-training.txt
+
+# Dataset dependencies
+-r requirements.txt
+
+# Deep learning
+torch==2.13.0+cu132
+torchvision==0.28.0+cu132
+
+# Scientific computing and evaluation
+scipy==1.18.1
+scikit-learn==1.10.0
+
+# Visualization and experiment tracking
+matplotlib==3.11.2
+tensorboard==2.22.0
+
+# Progress reporting
+tqdm==4.70.2
