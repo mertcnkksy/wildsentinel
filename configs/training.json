@@ -42,8 +42,8 @@
     "augmentation": {
         "enabled": true,
         "horizontal_flip_probability": 0.5,
-        "brightness": 0.15,
-        "contrast": 0.15,
+        "brightness": 0.05,
+        "contrast": 0.05,
         "saturation": 0.1
     },
     "dataloader": {
