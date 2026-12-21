@@ -1,0 +1,43 @@
+{
+    "manifest_path": "data/processed/manifest.csv",
+    "image_dir": "data/images",
+    "output_dir": "data/cache/320x224",
+    "cache_version": "v1",
+    "splits": [
+        "train",
+        "val",
+        "test"
+    ],
+    "preprocessing": {
+        "width": 320,
+        "height": 224,
+        "channels": 3,
+        "color_mode": "RGB",
+        "remove_info_strip": true,
+        "preserve_aspect_ratio": true,
+        "resize_method": "lanczos",
+        "padding_color": "black",
+        "layout": "CHW",
+        "dtype": "uint8"
+    },
+    "storage": {
+        "format": "npy",
+        "memory_mapped": true,
+        "min_free_disk_gib": 10,
+        "atomic_writes": true,
+        "resume": true
+    },
+    "generation": {
+        "max_workers": 8,
+        "batch_size": 100,
+        "progress_interval": 1000,
+        "verify_cache": true
+    },
+    "dataloader": {
+        "batch_size": 64,
+        "num_workers": 2,
+        "pin_memory": true,
+        "persistent_workers": true
+    },
+    "seed": 42
+}
