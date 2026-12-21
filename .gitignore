@@ -25,3 +25,6 @@ logs/
 # IDE
 .vscode/
 .idea/
+
+# Local plotting environment
+/output/plot-venv/
