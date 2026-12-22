@@ -1,0 +1,7 @@
+# WildSentinel ONNX export environment
+# Install on top of requirements-training.txt:
+# uv pip install -r requirements-export.txt
+
+onnx==1.24.0
+onnxscript==0.7.2
+onnxruntime==1.32.0
