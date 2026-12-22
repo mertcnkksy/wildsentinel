@@ -138,7 +138,7 @@ unused. Model errors are addressed first.
 
 ## 2. EXP-002: Input Resolution (Planned)
 
-Status: planned, not started.
+Status: latency measured, training not started.
 
 ### 2.1 Hypothesis
 
@@ -168,7 +168,11 @@ batch size, stopping rule and seed remain unchanged.
 
 The higher resolution is preferred only if the interval of the
 primary metric lies above zero and the measured latency fits
-the budget. The latency budget is set before training starts.
+the budget.
+
+The latency budget is 100 ms per frame. It applies to the 95th
+percentile of preprocessing and inference combined, using four
+threads. The budget was set before the measurement.
 
 ### 2.4 Known Risks
 
@@ -179,3 +183,42 @@ the budget. The latency budget is set before training starts.
   because these frames were selected as errors of EXP-001.
 - The validation split is reused across experiments. The final
   estimate comes from a single evaluation on the test split.
+
+### 2.5 Latency on Raspberry Pi 5
+
+Both models use the EXP-001 weights exported to ONNX. The
+480 × 336 model was not trained at this size and serves only
+the latency measurement. Its predictions are not evaluated.
+
+| Property | Value |
+|----------|-------|
+| Device | Raspberry Pi 5 Model B Rev 1.1 |
+| Operating system | Debian 13, aarch64 |
+| Runtime | ONNX Runtime 1.32.0, float32, CPU |
+| Images | 20 full-size JPEG files from the training split |
+| Rounds | 4, with alternating configuration order |
+| Samples per configuration | 800 inference, 160 pipeline |
+
+The pipeline covers JPEG decoding, removal of the information
+strip, resizing, normalization and inference. All values are
+milliseconds.
+
+| Input | Threads | Inference median | Preprocessing median | Pipeline median | Pipeline p95 |
+|-------|--------:|-----------------:|---------------------:|----------------:|-------------:|
+| 320 × 224 | 4 | 7.2 | 61.2 | 68.7 | 69.4 |
+| 480 × 336 | 4 | 16.1 | 65.7 | 82.3 | 83.1 |
+| 320 × 224 | 1 | 15.7 | 61.2 | 77.2 | 77.8 |
+| 480 × 336 | 1 | 33.2 | 65.6 | 99.0 | 99.7 |
+
+Peak process memory was 132 MiB at 320 × 224 and 165 MiB at
+480 × 336.
+
+The 480 × 336 input meets the latency budget. Inference time
+grew by a factor of 2.23, close to the pixel ratio of 2.25.
+Preprocessing took about 80% of the pipeline time at
+480 × 336 with four threads.
+
+No throttling was reported. The temperature rose from 49.6 °C
+to 74.9 °C during the measurement and had not stabilized.
+Sustained load, camera capture and energy use were not
+measured.
