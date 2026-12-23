@@ -52,11 +52,16 @@ def parse_arguments():
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument(
+        "--seed", type=int,
+        help="Replace the configured seed. Requires --output-dir.")
+    parser.add_argument(
         "--stop-after", type=int,
         help="Pause after this epoch. A later run resumes from it.")
     arguments = parser.parse_args()
     if arguments.stop_after is not None and arguments.stop_after <= 0:
         parser.error("--stop-after must be positive")
+    if arguments.seed is not None and arguments.output_dir is None:
+        parser.error("--seed requires --output-dir")
     return arguments
 
 
@@ -77,6 +82,8 @@ def main():
     )
 
     cfg = json.loads(arguments.config.read_text(encoding="utf-8"))
+    if arguments.seed is not None:
+        cfg["experiment"]["seed"] = arguments.seed
     validate_training_config(cfg)
     t = cfg["training"]
     stop, sched = cfg["early_stopping"], cfg["scheduler"]
@@ -120,7 +127,8 @@ def main():
     if sizes != (42000, 17251):
         raise ValueError(f"Unexpected train/val sizes {sizes}")
     print("Train / validation:", sizes)
-    print("Input:", cfg["dataset"]["width"], "x", cfg["dataset"]["height"])
+    print("Input:", cfg["dataset"]["width"], "x", cfg["dataset"]["height"],
+          "| seed", seed)
     cache = Path(cfg["dataset"]["cache_dir"])
     meta = {s: hashlib.sha256((cache / s / "metadata.json").read_bytes()).hexdigest()
             for s in ("train", "val")}
