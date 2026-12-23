@@ -9,6 +9,7 @@ from sklearn.metrics import average_precision_score
 from wildsentinel.evaluation.thresholds import (
     GroupedRanking,
     metrics_at_threshold,
+    operating_point_bootstrap,
     paired_group_bootstrap,
     replicate_group_bootstrap,
     sweep_thresholds,
@@ -187,6 +188,32 @@ class TestGroupedComparison(ThresholdTestCase):
                 replicate_group_bootstrap(
                     self.labels, first, second, self.groups
                 )
+
+    def test_operating_point_values_and_intervals(self):
+        threshold = threshold_for_recall(self.labels, self.scores, 0.9)
+        metrics = metrics_at_threshold(self.labels, self.scores, threshold)
+
+        first, second = (
+            operating_point_bootstrap(
+                self.labels, self.scores, self.groups, threshold,
+                resamples=200,
+            )
+            for _ in range(2)
+        )
+
+        self.assertEqual(first, second)
+
+        for name in ("recall", "frame_reduction", "precision"):
+            low, high = first[name]["interval_95"]
+
+            self.assertAlmostEqual(first[name]["value"], metrics[name])
+            self.assertLess(low, metrics[name])
+            self.assertGreater(high, metrics[name])
+
+        self.assertAlmostEqual(
+            first["average_precision"]["value"],
+            average_precision_score(self.labels, self.scores),
+        )
 
 
 if __name__ == "__main__":

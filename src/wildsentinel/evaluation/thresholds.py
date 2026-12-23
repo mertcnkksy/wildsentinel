@@ -323,3 +323,81 @@ def replicate_group_bootstrap(
         }
 
     return result
+
+
+def operating_point_bootstrap(
+    labels,
+    scores,
+    groups,
+    threshold: float,
+    *,
+    resamples: int = 10_000,
+    seed: int = 42,
+) -> dict:
+    """Estimate group-level intervals at a fixed threshold."""
+
+    if resamples <= 0:
+        raise ValueError("Resamples must be positive")
+
+    labels, scores = validate_scores(labels, scores)
+    names, codes = np.unique(np.asarray(groups), return_inverse=True)
+
+    if len(codes) != len(labels):
+        raise ValueError("Groups must match the labels")
+
+    passed = scores >= threshold
+    count = len(names)
+
+    totals = np.stack(
+        [
+            np.bincount(codes, weights=values, minlength=count)
+            for values in (
+                passed & (labels == 1),
+                labels == 1,
+                passed,
+                np.ones(len(labels)),
+            )
+        ],
+        axis=1,
+    )
+
+    ranking = GroupedRanking(labels, scores, groups)
+    generator = np.random.default_rng(seed)
+    values = np.empty((resamples, 4))
+
+    def measure(weights) -> tuple[float, ...]:
+        found, animals, forwarded, images = weights @ totals
+
+        return (
+            found / animals,
+            1 - forwarded / images,
+            found / forwarded,
+            ranking.average_precision(weights),
+        )
+
+    observed = measure(np.ones(count, dtype=np.int64))
+
+    for index in range(resamples):
+        values[index] = measure(
+            np.bincount(
+                generator.integers(0, count, count), minlength=count
+            )
+        )
+
+    intervals = np.percentile(values, (2.5, 97.5), axis=0)
+
+    return {
+        "groups": count,
+        "resamples": resamples,
+        "seed": seed,
+        **{
+            name: {
+                "value": float(observed[column]),
+                "interval_95": intervals[:, column].tolist(),
+            }
+            for column, name in enumerate((
+                "recall", "frame_reduction", "precision",
+                "average_precision",
+            ))
+        },
+    }
