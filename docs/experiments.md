@@ -132,13 +132,20 @@ unused. Model errors are addressed first.
 - The dataset holds one frame per sequence and excludes humans
   and rare species. Frame reduction is not a field estimate.
 - The label audit had a single reviewer.
-- The script that produced the threshold tables is not yet
-  part of the repository. The tables were recomputed from the
-  stored predictions with identical results.
+- The threshold tables were first produced by a script outside
+  the repository. `scripts/evaluate_validation.py` later
+  reproduced all 17,251 predictions exactly.
 
-## 2. EXP-002: Input Resolution (Planned)
+### 1.8 Reproducibility
 
-Status: latency measured, training not started.
+The first four epochs were trained again with
+`scripts/train.py` on the same computer. All recorded metrics
+were identical to the original run. The remaining epochs were
+not repeated.
+
+## 2. EXP-002: Input Resolution
+
+Status: first seed completed, replication pending.
 
 ### 2.1 Hypothesis
 
@@ -222,3 +229,58 @@ No throttling was reported. The temperature rose from 49.6 °C
 to 74.9 °C during the measurement and had not stabilized.
 Sustained load, camera capture and energy use were not
 measured.
+
+### 2.6 Results for Seed 42
+
+Training completed all 30 epochs in 46 minutes. The best
+checkpoint was the final epoch, so the model may not have
+converged. EXP-001 stopped after 25 epochs.
+
+Differences are EXP-002 minus EXP-001. Intervals come from
+10,000 paired resamples of the 25 validation cameras.
+
+| Metric | EXP-001 | EXP-002 | Difference | 95% interval |
+|--------|--------:|--------:|-----------:|-------------:|
+| Average precision | 0.8971 | 0.9125 | +0.0154 | +0.0031 to +0.0325 |
+| Frame reduction at 95% recall | 64.6% | 68.5% | +3.9 points | -4.1 to +13.1 points |
+
+| Recall target | False alarms, EXP-001 | False alarms, EXP-002 | Frame reduction, EXP-001 | Frame reduction, EXP-002 |
+|---------------|------:|------:|------:|------:|
+| 90% | 1,789 | 1,294 | 77.8% | 80.7% |
+| 95% | 3,952 | 3,279 | 64.6% | 68.5% |
+| 97% | 6,183 | 4,854 | 51.4% | 59.1% |
+| 98% | 8,094 | 6,937 | 40.2% | 46.9% |
+| 99% | 10,864 | 9,716 | 24.0% | 30.7% |
+
+The primary criterion is met. The interval for average
+precision lies above zero and the latency fits the budget. The
+interval for frame reduction includes zero, so a workload
+benefit is not established.
+
+At 95% recall both models miss 113 animals, but at different
+cameras. Misses fell at T13 (10 to 5), S11 (11 to 5) and I02
+(8 to 3). They rose at J12 (28 to 33) and B05 (8 to 13).
+
+The difference in average precision stayed positive when any
+single camera was removed (+0.0106 to +0.0192).
+
+The hypothesis named small, distant animals. Missed Thomson's
+gazelles changed only from 30 to 29, and missed guineafowl
+rose from 13 to 18. The overall ranking improved, but these
+counts do not confirm the assumed mechanism.
+
+### 2.7 Seed Replication Plan
+
+Both experiments are repeated with seeds 43 and 44. Every
+other setting remains unchanged, which gives three pairs.
+
+An effect of resolution is claimed only if both conditions
+hold:
+
+- The difference in average precision is positive for every
+  seed.
+- The 95% paired camera-level interval of the seed-averaged
+  difference lies above zero.
+
+Results for all seeds are reported regardless of the outcome.
+Three seeds describe the training variance only roughly.
