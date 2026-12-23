@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "task": "empty_frame_classification",
+  "frozen_at": "2026-12-23T07:03:18+00:00",
+  "model": {
+    "experiment": "EXP-002",
+    "seed": 43,
+    "checkpoint_epoch": 29,
+    "checkpoint_sha256": "df8b902a5a43e27914aedf3a75db073e555fe31f5c54326609252c62a3707a2c",
+    "onnx_sha256": "e5e677e2e6afe9dcd47f6d4ebda30f446ad8ea1c2727eec30bbfa6870bdb166e",
+    "input_shape": [
+      1,
+      3,
+      336,
+      480
+    ],
+    "class_names": [
+      "empty",
+      "animal"
+    ],
+    "normalization": {
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    }
+  },
+  "decision": {
+    "rule": "forward if animal_probability >= threshold",
+    "threshold": 0.0199695451409338,
+    "recall_target": 0.97,
+    "selected_on": "val"
+  },
+  "validation": {
+    "images": 17251,
+    "average_precision": 0.9217275538607514,
+    "roc_auc": 0.9701264552574004,
+    "accuracy": 0.7438409367572895,
+    "precision": 0.3359279609279609,
+    "recall": 0.9700308505949757,
+    "specificity": 0.709584835135496,
+    "f1": 0.4990363904319238,
+    "balanced_accuracy": 0.8398078428652358,
+    "frame_reduction": 0.6201959306706858,
+    "forwarded": 6552,
+    "tp": 2201,
+    "tn": 10631,
+    "fp": 4351,
+    "fn": 68
+  },
+  "comparison_with_training_precision": {
+    "average_precision_change": -3.3059103128563194e-05,
+    "maximum_probability_difference": 0.2563092475087939,
+    "changed_decisions": 143,
+    "reference_threshold": 0.01890544779598713
+  },
+  "runtime": {
+    "onnxruntime": "1.32.0",
+    "provider": "CPUExecutionProvider",
+    "precision": "float32"
+  }
+}
