@@ -329,3 +329,58 @@ difference therefore reflects the resolution together with
 the training length that the rule allowed.
 
 The 480 × 336 input is used in the following steps.
+
+## 3. Frozen Empty-Frame Filter
+
+The model and threshold were fixed before any evaluation on the
+test split. The settings are stored in
+`configs/empty_frame_filter.json`.
+
+| Property | Value |
+|----------|-------|
+| Model | EXP-002, seed 43, epoch 29 |
+| Selection | Highest validation average precision of three seeds |
+| Runtime | ONNX Runtime, float32, CPU |
+| Recall target | 97% on the validation split |
+| Threshold | 0.0199695 |
+
+Training scores were computed with FP16. Float32 scores differed
+by up to 0.26 for single images, while average precision changed
+by less than 0.0001. The threshold was therefore selected from
+the scores of the exported model.
+
+| Validation metric | Value | 95% camera-level interval |
+|-------------------|------:|--------------------------:|
+| Recall | 97.0% | 94.4% to 98.6% |
+| Frame reduction | 62.0% | 46.5% to 75.4% |
+| Precision | 33.6% | 20.3% to 55.9% |
+| Average precision | 0.9217 | 0.8326 to 0.9682 |
+
+The filter misses 68 of 2,269 animals and forwards 6,552 of
+17,251 frames, of which 4,351 are empty. When the threshold was
+selected without the evaluated camera, pooled recall was 96.7%.
+
+About two thirds of the forwarded frames are empty. The species
+classifier therefore needs an additional empty class.
+
+## 4. Test Protocol
+
+This section was committed before the test evaluation.
+
+- The frozen model and threshold are evaluated once on all
+  19,650 test images from 25 unseen cameras.
+- Primary metrics are recall and frame reduction at the frozen
+  threshold.
+- The goals are at least 95% recall and at least 60% frame
+  reduction. Point estimates decide whether a goal is met.
+- 95% intervals come from 10,000 resamples of the test cameras
+  and are reported with every primary metric.
+- Secondary metrics are average precision, ROC AUC, precision,
+  the confusion matrix and misses by species and camera.
+- No other model is evaluated on the test split.
+- The model, threshold and goals are not changed after the
+  evaluation. Results are reported regardless of the outcome.
+
+Test results may be lower than the validation results, because
+the checkpoint, seed and threshold were selected on validation
+data.
