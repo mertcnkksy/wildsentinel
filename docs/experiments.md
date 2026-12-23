@@ -145,7 +145,7 @@ not repeated.
 
 ## 2. EXP-002: Input Resolution
 
-Status: first seed completed, replication pending.
+Status: completed with seeds 42, 43 and 44.
 
 ### 2.1 Hypothesis
 
@@ -284,3 +284,48 @@ hold:
 
 Results for all seeds are reported regardless of the outcome.
 Three seeds describe the training variance only roughly.
+
+### 2.8 Results Across Seeds
+
+Both conditions of the replication plan are met.
+
+| Seed | AP, EXP-001 | AP, EXP-002 | Difference |
+|------|------------:|------------:|-----------:|
+| 42 | 0.8971 | 0.9125 | +0.0154 |
+| 43 | 0.8975 | 0.9218 | +0.0243 |
+| 44 | 0.8931 | 0.9141 | +0.0211 |
+| Mean | 0.8959 | 0.9161 | +0.0203 |
+
+The 95% paired camera-level interval of the mean difference is
++0.0082 to +0.0369, based on 10,000 resamples.
+
+The mean frame reduction at 95% recall rose from 63.9% to
+69.7%. Its interval is -1.0 to +13.7 points and includes zero.
+
+| Recall target | False alarms, EXP-001 | False alarms, EXP-002 | Frame reduction, EXP-001 | Frame reduction, EXP-002 |
+|---------------|------:|------:|------:|------:|
+| 90% | 1,729 | 1,200 | 78.1% | 81.2% |
+| 95% | 4,066 | 3,072 | 63.9% | 69.7% |
+| 97% | 6,373 | 4,612 | 50.3% | 60.5% |
+| 98% | 8,084 | 6,665 | 40.2% | 48.5% |
+| 99% | 10,947 | 9,150 | 23.5% | 33.9% |
+
+Values are means over three seeds.
+
+### 2.9 Interpretation
+
+Under this training protocol, the 480 × 336 input improves
+validation average precision at unseen camera locations. A
+lower downstream workload is not established.
+
+The effect on small animals is mixed. At 95% recall, mean
+misses fell for Thomson's gazelles (33.7 to 27.0) and Grant's
+gazelles (5.3 to 0.7). They rose for guineafowl (12.7 to 20.3)
+and zebras (6.3 to 11.7). These comparisons are exploratory.
+
+Early stopping used the same rule in both experiments, but
+EXP-001 ran for 19 to 25 epochs and EXP-002 for 29 to 30. The
+difference therefore reflects the resolution together with
+the training length that the rule allowed.
+
+The 480 × 336 input is used in the following steps.
