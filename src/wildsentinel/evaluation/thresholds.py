@@ -236,3 +236,90 @@ def paired_group_bootstrap(
         }
 
     return result
+
+
+def replicate_group_bootstrap(
+    labels,
+    baseline_scores: list,
+    candidate_scores: list,
+    groups,
+    *,
+    recall_target: float = 0.95,
+    resamples: int = 10_000,
+    seed: int = 42,
+) -> dict:
+    """Compare paired training replicates on resampled groups.
+
+    Every resample applies the same groups to all models. The
+    reported difference is averaged over the replicates.
+    """
+
+    if not baseline_scores or len(baseline_scores) != len(candidate_scores):
+        raise ValueError("Replicates must form complete pairs")
+
+    if resamples <= 0:
+        raise ValueError("Resamples must be positive")
+
+    pairs = [
+        (
+            GroupedRanking(labels, first, groups),
+            GroupedRanking(labels, second, groups),
+        )
+        for first, second in zip(baseline_scores, candidate_scores)
+    ]
+
+    count = pairs[0][0].group_count
+    generator = np.random.default_rng(seed)
+
+    def measure(weights) -> np.ndarray:
+        """Return replicate, model and metric values."""
+
+        return np.array([
+            [
+                (
+                    model.average_precision(weights),
+                    model.frame_reduction(weights, recall_target),
+                )
+                for model in pair
+            ]
+            for pair in pairs
+        ])
+
+    observed = measure(np.ones(count, dtype=np.int64))
+    differences = np.empty((resamples, 2))
+
+    for index in range(resamples):
+        values = measure(
+            np.bincount(
+                generator.integers(0, count, count),
+                minlength=count,
+            )
+        )
+        differences[index] = (values[:, 1] - values[:, 0]).mean(axis=0)
+
+    result = {
+        "replicates": len(pairs),
+        "groups": count,
+        "resamples": resamples,
+        "seed": seed,
+        "recall_target": recall_target,
+    }
+
+    for column, name in enumerate(("average_precision", "frame_reduction")):
+        values = observed[:, :, column]
+        low, high = np.percentile(differences[:, column], (2.5, 97.5))
+
+        result[name] = {
+            "baseline": values[:, 0].tolist(),
+            "candidate": values[:, 1].tolist(),
+            "differences": (values[:, 1] - values[:, 0]).tolist(),
+            "baseline_mean": float(values[:, 0].mean()),
+            "candidate_mean": float(values[:, 1].mean()),
+            "mean_difference": float(
+                (values[:, 1] - values[:, 0]).mean()
+            ),
+            "interval_95": [float(low), float(high)],
+            "positive_share": float((differences[:, column] > 0).mean()),
+        }
+
+    return result

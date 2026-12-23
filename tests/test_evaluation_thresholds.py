@@ -10,6 +10,7 @@ from wildsentinel.evaluation.thresholds import (
     GroupedRanking,
     metrics_at_threshold,
     paired_group_bootstrap,
+    replicate_group_bootstrap,
     sweep_thresholds,
     threshold_for_recall,
     validate_scores,
@@ -144,6 +145,48 @@ class TestGroupedComparison(ThresholdTestCase):
         self.assertGreater(
             first["average_precision"]["interval_95"][0], 0
         )
+
+    def test_single_replicate_matches_paired_bootstrap(self):
+        better = np.clip(self.scores + 0.3 * self.labels, 0, 1)
+
+        paired = paired_group_bootstrap(
+            self.labels, self.scores, better, self.groups, resamples=50
+        )
+        replicate = replicate_group_bootstrap(
+            self.labels, [self.scores], [better], self.groups, resamples=50
+        )
+
+        for name in ("average_precision", "frame_reduction"):
+            self.assertAlmostEqual(
+                paired[name]["difference"],
+                replicate[name]["mean_difference"],
+            )
+            np.testing.assert_allclose(
+                paired[name]["interval_95"],
+                replicate[name]["interval_95"],
+            )
+
+    def test_opposite_replicates_cancel(self):
+        better = np.clip(self.scores + 0.3 * self.labels, 0, 1)
+
+        result = replicate_group_bootstrap(
+            self.labels,
+            [self.scores, better],
+            [better, self.scores],
+            self.groups,
+            resamples=20,
+        )["average_precision"]
+
+        self.assertAlmostEqual(result["mean_difference"], 0)
+        self.assertGreater(result["differences"][0], 0)
+        self.assertLess(result["differences"][1], 0)
+
+    def test_incomplete_pairs_are_rejected(self):
+        for first, second in (([], []), ([self.scores], [])):
+            with self.assertRaises(ValueError):
+                replicate_group_bootstrap(
+                    self.labels, first, second, self.groups
+                )
 
 
 if __name__ == "__main__":
