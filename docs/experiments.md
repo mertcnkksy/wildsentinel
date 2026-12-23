@@ -454,3 +454,83 @@ test split for tuning.
   visible animal.
 - The test split is no longer unseen for the empty-frame filter.
   Any later change of the filter needs new test data.
+
+## 6. Species Classifier: Plan for EXP-003 and EXP-004
+
+This plan was written before any training run of the species
+classifier. The classifier is the second stage of the system. It
+receives the frames that the frozen empty-frame filter forwards.
+
+### 6.1 Task
+
+The classifier has 13 classes: the 12 species of the dataset and an
+empty class. The empty class is necessary because 4,351 of the 6,552
+forwarded validation frames (66%) are empty.
+
+| Class | Train | Cameras | Validation | Cameras |
+|-------|------:|--------:|-----------:|--------:|
+| Empty | 27,240 | 117 | 14,982 | 25 |
+| Thomson's gazelle | 7,650 | 83 | 1,096 | 17 |
+| Grant's gazelle | 1,295 | 77 | 134 | 15 |
+| Guineafowl | 953 | 51 | 68 | 6 |
+| Zebra | 915 | 59 | 242 | 14 |
+| Spotted hyena | 748 | 81 | 80 | 13 |
+| Warthog | 659 | 63 | 76 | 14 |
+| Hartebeest | 561 | 50 | 63 | 10 |
+| Giraffe | 504 | 62 | 93 | 14 |
+| Lion | 425 | 49 | 160 | 10 |
+| Elephant | 421 | 50 | 152 | 15 |
+| Buffalo | 414 | 30 | 54 | 8 |
+| Reedbuck | 215 | 52 | 51 | 10 |
+
+### 6.2 Metric
+
+The primary metric is macro F1 over the 12 species on the complete
+validation split. Frames that the filter rejects count as empty, so
+the value describes the two-stage system. Every species has the same
+influence. Accuracy is not suitable: 49% of the forwarded animals
+are Thomson's gazelles.
+
+### 6.3 Experiments
+
+| | EXP-003 | EXP-004 |
+|---|---------|---------|
+| Loss | Cross-entropy | Class-weighted cross-entropy |
+| Class weight | 1 | Proportional to 1 / sqrt(training frames) |
+| Seeds | 42, 43, 44 | 42, 43, 44 |
+
+The loss is the only difference. The square root limits the largest
+weight ratio to 11, compared with 127 for inverse frequency.
+
+Input size, network, augmentation, optimizer and learning rates are
+those of EXP-002. Three training settings differ from EXP-002:
+
+| Setting | EXP-002 | EXP-003 and EXP-004 | Reason |
+|---------|--------:|--------------------:|--------|
+| Maximum epochs | 30 | 60 | EXP-002 was best at epochs 28 to 30 |
+| Scheduler patience | 2 | 3 | Macro F1 of rare species is noisier |
+| Early stopping patience | 5 | 8 | Macro F1 of rare species is noisier |
+
+The epoch with the highest macro F1 of the classifier alone is kept.
+All six runs use the same computer.
+
+### 6.4 Decision Rule
+
+The mean macro F1 over the seeds is compared with a paired bootstrap
+over the 25 validation cameras (10,000 resamples, seed 42). EXP-004
+is selected only if the 95% interval of its gain lies above zero.
+Otherwise EXP-003 is kept because it is simpler.
+
+F1 per species and macro F1 with merged gazelle species are reported
+as secondary results. They do not influence the decision.
+
+### 6.5 Limitations Known in Advance
+
+- Reedbuck, buffalo, hartebeest and guineafowl have 51 to 68
+  validation frames. For Grant's gazelle, hartebeest, guineafowl and
+  reedbuck, one camera provides more than half of the frames.
+- The validation split selects the epoch and the experiment, so its
+  values are optimistic. The test split remains closed until the
+  model and all settings of the second stage are frozen.
+- The empty-frame filter was already evaluated on the test split.
+  Its result must not influence the choices for the second stage.
