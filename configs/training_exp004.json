@@ -1,0 +1,141 @@
+{
+    "experiment": {
+        "id": "EXP-004",
+        "name": "mobilenet_v3_small_species_480x336_weighted",
+        "task": "species_classification",
+        "seed": 42,
+        "deterministic": true
+    },
+    "dataset": {
+        "cache_dir": "data/cache/480x336",
+        "train_split": "train",
+        "validation_split": "val",
+        "test_split": "test",
+        "width": 480,
+        "height": 336,
+        "channels": 3,
+        "num_classes": 13,
+        "class_names": [
+            "empty",
+            "buffalo",
+            "elephant",
+            "gazellegrants",
+            "gazellethomsons",
+            "giraffe",
+            "guineafowl",
+            "hartebeest",
+            "hyenaspotted",
+            "lion",
+            "reedbuck",
+            "warthog",
+            "zebra"
+        ]
+    },
+    "model": {
+        "architecture": "mobilenet_v3_small",
+        "weights": "IMAGENET1K_V1",
+        "dropout": 0.2,
+        "num_classes": 13
+    },
+    "normalization": {
+        "mean": [
+            0.485,
+            0.456,
+            0.406
+        ],
+        "std": [
+            0.229,
+            0.224,
+            0.225
+        ]
+    },
+    "augmentation": {
+        "enabled": true,
+        "horizontal_flip_probability": 0.5,
+        "brightness": 0.05,
+        "contrast": 0.05,
+        "saturation": 0.1
+    },
+    "dataloader": {
+        "batch_size": 64,
+        "num_workers": 2,
+        "pin_memory": true,
+        "persistent_workers": true,
+        "prefetch_factor": 2,
+        "shuffle_train": true,
+        "drop_last": false
+    },
+    "training": {
+        "device": "cuda",
+        "mixed_precision": true,
+        "amp_dtype": "float16",
+        "max_epochs": 60,
+        "gradient_clip_norm": 1.0,
+        "feature_extraction": {
+            "epochs": 3,
+            "freeze_backbone": true,
+            "freeze_batch_norm": true,
+            "train_last_layer_only": true,
+            "learning_rate": 0.001
+        },
+        "fine_tuning": {
+            "epochs": 57,
+            "freeze_backbone": false,
+            "freeze_batch_norm": false,
+            "backbone_learning_rate": 1e-05,
+            "classifier_learning_rate": 0.0001
+        }
+    },
+    "optimizer": {
+        "name": "adamw",
+        "weight_decay": 0.0001,
+        "betas": [
+            0.9,
+            0.999
+        ],
+        "eps": 1e-08
+    },
+    "loss": {
+        "name": "cross_entropy",
+        "class_weights": "inverse_sqrt_frequency",
+        "label_smoothing": 0.0
+    },
+    "scheduler": {
+        "name": "reduce_on_plateau",
+        "monitor": "val_macro_f1",
+        "mode": "max",
+        "factor": 0.5,
+        "patience": 3,
+        "min_lr": 1e-07
+    },
+    "early_stopping": {
+        "enabled": true,
+        "monitor": "val_macro_f1",
+        "mode": "max",
+        "patience": 8,
+        "min_delta": 0.001,
+        "start_after_feature_extraction": true
+    },
+    "evaluation": {
+        "metrics": [
+            "accuracy",
+            "macro_f1",
+            "per_class_f1",
+            "confusion_matrix"
+        ]
+    },
+    "checkpoint": {
+        "save_best": true,
+        "save_last": true,
+        "monitor": "val_macro_f1",
+        "mode": "max",
+        "resume": true
+    },
+    "logging": {
+        "output_dir": "data/experiments",
+        "tensorboard": true,
+        "save_csv": true,
+        "save_json": true,
+        "log_interval": 50
+    }
+}

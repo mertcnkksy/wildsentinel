@@ -9,7 +9,10 @@ import torch
 
 from torch.utils.data import DataLoader, Sampler
 
-from wildsentinel.training.config import validate_training_config
+from wildsentinel.training.config import (
+    SPECIES_TASK,
+    validate_training_config,
+)
 from wildsentinel.training.dataset import CachedImageDataset
 
 
@@ -92,11 +95,17 @@ def create_dataloader(
         dataset_config["width"],
     )
 
+    options = {}
+
+    if config["experiment"]["task"] == SPECIES_TASK:
+        options["class_names"] = dataset_config["class_names"]
+
     dataset = CachedImageDataset(
         cache_dir=dataset_config["cache_dir"],
         split=split,
         image_shape=image_shape,
         verify_image_checksum=verify_image_checksum,
+        **options,
     )
 
     is_training = split == "train"

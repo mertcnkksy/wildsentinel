@@ -6,6 +6,15 @@ import math
 from pathlib import Path
 
 
+EMPTY_FRAME_TASK = "empty_frame_classification"
+SPECIES_TASK = "species_classification"
+
+MONITORS = {
+    EMPTY_FRAME_TASK: "val_average_precision",
+    SPECIES_TASK: "val_macro_f1",
+}
+
+
 def _positive_int(value, name: str) -> None:
     if type(value) is not int or value <= 0:
         raise ValueError(f"{name} must be a positive integer")
@@ -45,8 +54,23 @@ def _text(value, name: str) -> None:
         raise ValueError(f"{name} must be a nonempty string")
 
 
+def _validate_species_classes(dataset: dict) -> None:
+    names = dataset.get("class_names")
+
+    if (
+        not isinstance(names, list)
+        or len(names) != dataset["num_classes"]
+        or not all(isinstance(name, str) and name for name in names)
+        or len(names) != len(set(names))
+    ):
+        raise ValueError("Invalid class names")
+
+    if names[0] != "empty" or len(names) < 3:
+        raise ValueError("Expected the empty class followed by species")
+
+
 def validate_training_config(config: dict) -> None:
-    """Validate the binary classification configuration."""
+    """Validate an empty-frame or species classification configuration."""
 
     if not isinstance(config, dict):
         raise ValueError("Configuration must be a dictionary")
@@ -96,7 +120,9 @@ def validate_training_config(config: dict) -> None:
     _nonnegative_int(experiment.get("seed"), "seed")
     _boolean(experiment.get("deterministic"), "deterministic")
 
-    if experiment.get("task") != "empty_frame_classification":
+    task = experiment.get("task")
+
+    if task not in MONITORS:
         raise ValueError("Unsupported training task")
 
     # Dataset
@@ -109,17 +135,20 @@ def validate_training_config(config: dict) -> None:
     if dataset["channels"] != 3:
         raise ValueError("RGB input requires three channels")
 
-    if dataset["num_classes"] != 2:
-        raise ValueError("Expected binary classification")
+    if task == SPECIES_TASK:
+        _validate_species_classes(dataset)
+    else:
+        if dataset["num_classes"] != 2:
+            raise ValueError("Expected binary classification")
 
-    if dataset.get("class_names") != ["empty", "animal"]:
-        raise ValueError("Invalid class ordering")
+        if dataset.get("class_names") != ["empty", "animal"]:
+            raise ValueError("Invalid class ordering")
 
-    if (
-        type(dataset.get("positive_class")) is not int
-        or dataset["positive_class"] != 1
-    ):
-        raise ValueError("Animal must be the positive class")
+        if (
+            type(dataset.get("positive_class")) is not int
+            or dataset["positive_class"] != 1
+        ):
+            raise ValueError("Animal must be the positive class")
 
     expected_splits = {
         "train_split": "train",
@@ -294,7 +323,11 @@ def validate_training_config(config: dict) -> None:
 
     weights = loss.get("class_weights")
 
-    if weights is not None:
+    if task == SPECIES_TASK:
+        if weights not in (None, "inverse_sqrt_frequency"):
+            raise ValueError("Unsupported class weights")
+
+    elif weights is not None:
         if not isinstance(weights, list) or len(weights) != 2:
             raise ValueError("Expected two class weights")
 
@@ -303,22 +336,35 @@ def validate_training_config(config: dict) -> None:
 
     # Evaluation
 
-    _probability(
-        evaluation.get("decision_threshold"),
-        "decision_threshold",
-    )
+    if task == SPECIES_TASK:
+        required_metric = "macro_f1"
 
-    supported_metrics = {
-        "accuracy",
-        "precision",
-        "recall",
-        "specificity",
-        "f1",
-        "average_precision",
-        "roc_auc",
-        "balanced_accuracy",
-        "confusion_matrix",
-    }
+        supported_metrics = {
+            "accuracy",
+            "macro_f1",
+            "per_class_f1",
+            "confusion_matrix",
+        }
+
+    else:
+        required_metric = "average_precision"
+
+        _probability(
+            evaluation.get("decision_threshold"),
+            "decision_threshold",
+        )
+
+        supported_metrics = {
+            "accuracy",
+            "precision",
+            "recall",
+            "specificity",
+            "f1",
+            "average_precision",
+            "roc_auc",
+            "balanced_accuracy",
+            "confusion_matrix",
+        }
 
     metrics = evaluation.get("metrics")
 
@@ -334,17 +380,17 @@ def validate_training_config(config: dict) -> None:
     if len(metrics) != len(set(metrics)):
         raise ValueError("Duplicate evaluation metrics")
 
-    if "average_precision" not in metrics:
-        raise ValueError("Average precision is required")
+    if required_metric not in metrics:
+        raise ValueError(f"Required metric is missing: {required_metric}")
 
     # Scheduler and checkpoint selection
 
     for section in (scheduler, stopping, checkpoint):
-        if section.get("monitor") != "val_average_precision":
+        if section.get("monitor") != MONITORS[task]:
             raise ValueError("Invalid monitoring metric")
 
         if section.get("mode") != "max":
-            raise ValueError("Average precision must be maximized")
+            raise ValueError("The monitored metric must be maximized")
 
     if scheduler.get("name") != "reduce_on_plateau":
         raise ValueError("Unsupported scheduler")

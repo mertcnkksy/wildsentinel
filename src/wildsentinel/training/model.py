@@ -21,7 +21,11 @@ TRAINING_STAGES = (
 
 
 class EmptyFrameClassifier(nn.Module):
-    """MobileNetV3-Small binary camera-trap classifier."""
+    """MobileNetV3-Small camera-trap classifier.
+
+    The number of outputs follows the configuration, so the species
+    classifier uses the same network and training stages.
+    """
 
     def __init__(
         self,
@@ -40,9 +44,6 @@ class EmptyFrameClassifier(nn.Module):
 
         if model_config["architecture"] != "mobilenet_v3_small":
             raise ValueError("Unsupported model architecture")
-
-        if model_config["num_classes"] != 2:
-            raise ValueError("Expected a binary classifier")
 
         self.training_config = deepcopy(config["training"])
 
@@ -140,7 +141,7 @@ class EmptyFrameClassifier(nn.Module):
         return self
 
     def forward(self, images: Tensor) -> Tensor:
-        """Return unnormalized logits for empty and animal classes."""
+        """Return unnormalized logits for the configured classes."""
 
         features = self.features(images)
 

@@ -1,4 +1,4 @@
-"""Memory-mapped datasets for binary image classification."""
+"""Memory-mapped datasets for image classification."""
 
 import csv
 import json
@@ -23,7 +23,9 @@ class CachedImageDataset(Dataset):
         split: str,
         image_shape: tuple[int, int, int] = (3, 224, 320),
         verify_image_checksum: bool = False,
+        class_names: list[str] | None = None,
     ) -> None:
+        """Load binary labels, or class indices if names are given."""
 
         if split not in ("train", "val", "test"):
             raise ValueError(f"Invalid dataset split: {split}")
@@ -41,6 +43,7 @@ class CachedImageDataset(Dataset):
 
         self.split = split
         self.image_shape = image_shape
+        self.class_names = class_names
 
         self.directory = Path(cache_dir).resolve() / split
 
@@ -137,9 +140,10 @@ class CachedImageDataset(Dataset):
             raise ValueError("Metadata shape mismatch")
 
     def _load_labels(self) -> np.ndarray:
-        """Load binary labels and validate record alignment."""
+        """Load labels and validate record alignment."""
 
         labels = []
+        classes = []
 
         with self.records_path.open(
             encoding="utf-8",
@@ -198,6 +202,7 @@ class CachedImageDataset(Dataset):
                     )
 
                 labels.append(label)
+                classes.append(row["label"])
 
         if len(labels) != self.metadata["total"]:
             raise ValueError("Record count mismatch")
@@ -213,9 +218,29 @@ class CachedImageDataset(Dataset):
         if empty_count != self.metadata["empty"]:
             raise ValueError("Empty count mismatch")
 
+        if self.class_names is not None:
+            result = self._class_indices(classes)
+
         result.flags.writeable = False
 
         return result
+
+    def _class_indices(self, classes: list[str]) -> np.ndarray:
+        """Convert label names into configured class indices."""
+
+        unknown = set(classes) - set(self.class_names)
+
+        if unknown:
+            raise ValueError(f"Unknown label: {sorted(unknown)[0]}")
+
+        positions = {
+            name: index for index, name in enumerate(self.class_names)
+        }
+
+        return np.asarray(
+            [positions[name] for name in classes],
+            dtype=np.int64,
+        )
 
     def _open_array(self) -> np.memmap:
         """Open an independent read-only memory mapping."""
@@ -304,9 +329,22 @@ class CachedImageDataset(Dataset):
 
         return image, label
 
+    def read_records(self) -> list[dict[str, str]]:
+        """Return the cache records in image order."""
+
+        with self.records_path.open(encoding="utf-8", newline="") as file:
+            return list(csv.DictReader(file))
+
     @property
     def class_counts(self) -> dict[str, int]:
-        """Return binary class frequencies."""
+        """Return class frequencies."""
+
+        if self.class_names is not None:
+            counts = np.bincount(
+                self.labels, minlength=len(self.class_names)
+            )
+
+            return dict(zip(self.class_names, counts.tolist()))
 
         animal = int(self.labels.sum())
 
