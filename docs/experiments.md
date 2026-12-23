@@ -384,3 +384,73 @@ This section was committed before the test evaluation.
 Test results may be lower than the validation results, because
 the checkpoint, seed and threshold were selected on validation
 data.
+
+## 5. Test Results of the Empty-Frame Filter
+
+The test evaluation ran once on 23 December 2026 at commit
+`8130ed4`. The model, threshold and goals followed the protocol
+in section 4. The recall goal was met. The frame reduction goal
+was not met.
+
+| Metric | Validation | Test | 95% camera-level interval, test |
+|--------|-----------:|-----:|--------------------------------:|
+| Recall | 97.0% | 98.4% | 97.6% to 98.9% |
+| Frame reduction | 62.0% | 57.0% | 41.5% to 69.5% |
+| Precision | 33.6% | 34.1% | 20.4% to 50.0% |
+| Average precision | 0.9217 | 0.9457 | 0.9061 to 0.9665 |
+| ROC AUC | 0.9701 | 0.9808 | not computed |
+
+| Goal | Result | Status |
+|------|-------:|--------|
+| Recall of at least 95% | 98.4% | Met |
+| Frame reduction of at least 60% | 57.0% | Not met |
+
+| | Forwarded | Removed |
+|---|----------:|--------:|
+| Animal | 2,879 | 47 |
+| Empty | 5,571 | 11,153 |
+
+### 5.1 Missed Animals
+
+The filter missed 47 of 2,926 animals. Zebra (15 of 644) and
+Thomson's gazelle (16 of 1,408) account for 31 of them. No lion
+(118), hartebeest (57), elephant (23) or buffalo (12) was
+missed. Several species have too few images for a reliable
+species-level recall.
+
+### 5.2 False Alarms
+
+The filter forwarded 33.3% of the empty test frames, compared
+with 29.0% on the validation split. Five of the 25 cameras (L12,
+C06, H01, H04 and C07) produced 3,323 of the 5,571 false alarms,
+which is 59.6%.
+
+False alarm rates differ strongly between cameras. H01 forwarded
+608 of 849 empty frames, while E07 forwarded 20 of 1,918. The
+workload of a new installation therefore depends on its scene.
+
+This camera analysis was performed after the evaluation and is
+exploratory.
+
+### 5.3 Conclusion
+
+At unseen cameras the filter kept 98.4% of the labelled animals
+and removed 57.0% of the frames. The lower limit of the recall
+interval lies above the goal. The frame reduction interval is
+wide and includes the goal of 60%.
+
+The threshold remains unchanged. A stricter threshold would
+raise the frame reduction, but selecting it now would use the
+test split for tuning.
+
+### 5.4 Limitations
+
+- The data cover one season of one project. Performance in other
+  regions is unknown.
+- Each sequence contributes one frame. Humans, rare species and
+  mixed sequences were excluded, so the values are not field
+  estimates.
+- Labels describe sequences. Some labelled frames may not show a
+  visible animal.
+- The test split is no longer unseen for the empty-frame filter.
+  Any later change of the filter needs new test data.
