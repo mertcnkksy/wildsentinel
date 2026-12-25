@@ -651,3 +651,61 @@ on the trained weights, and the budget will not be changed.
 - EXP-005 is the third species experiment on the same validation
   split. Repeated selection makes the validation values optimistic.
 - No further species experiment follows before the test evaluation.
+
+## 9. Validation Results of EXP-005
+
+All three runs finished on 25 December 2026 at commit `679bf7d`. The
+first condition of section 8.3 is met. The latency condition is open
+until the measurement on the Raspberry Pi 5.
+
+### 9.1 Macro F1 Condition
+
+| Macro F1, two-stage system | Seed 42 | Seed 43 | Seed 44 | Mean |
+|----------------------------|--------:|--------:|--------:|-----:|
+| EXP-003, MobileNetV3-Small | 0.6234 | 0.6264 | 0.6243 | 0.6247 |
+| EXP-005, MobileNetV3-Large | 0.6511 | 0.6574 | 0.6470 | 0.6518 |
+
+The gain is +0.0271 with a 95% camera-level interval of +0.0162 to
++0.0751. It stays positive when any single camera is left out (+0.022
+to +0.040). The macro F1 of the classifier without the filter rose
+from 0.6245 to 0.6444.
+
+### 9.2 Results by Species
+
+F1 values are means over three seeds for the two-stage system.
+
+| Class | Frames | EXP-003 | EXP-005 | Difference |
+|-------|-------:|--------:|--------:|-----------:|
+| Empty | 14,982 | 0.978 | 0.974 | -0.004 |
+| Zebra | 242 | 0.774 | 0.906 | +0.132 |
+| Elephant | 152 | 0.781 | 0.858 | +0.077 |
+| Thomson's gazelle | 1,096 | 0.856 | 0.846 | -0.010 |
+| Lion | 160 | 0.823 | 0.820 | -0.003 |
+| Hartebeest | 63 | 0.696 | 0.778 | +0.082 |
+| Spotted hyena | 80 | 0.698 | 0.745 | +0.047 |
+| Reedbuck | 51 | 0.484 | 0.689 | +0.205 |
+| Giraffe | 93 | 0.650 | 0.599 | -0.051 |
+| Buffalo | 54 | 0.507 | 0.588 | +0.081 |
+| Grant's gazelle | 134 | 0.509 | 0.531 | +0.022 |
+| Warthog | 76 | 0.553 | 0.325 | -0.228 |
+| Guineafowl | 68 | 0.164 | 0.137 | -0.027 |
+
+The share of animals with the correct species rose from 75.4% to
+79.0%.
+
+### 9.3 Error Analysis
+
+This analysis was not planned and is exploratory. It does not change
+the decision.
+
+- **Warthog:** Recall is almost unchanged (0.491 and 0.496), but
+  precision fell from 0.638 to 0.243. The number of empty frames
+  labelled as warthog rose from 6 to 87 per seed. Camera J12
+  provides 70 of them.
+- **Other false labels on empty frames:** Camera T13 provides 127 of
+  135 false guineafowl labels and camera I05 provides 76 of 82 false
+  giraffe labels. The errors depend strongly on the background of
+  single cameras.
+- **Animals labelled as empty:** 11.3% of the animals, compared with
+  13.9% in EXP-003. The rule of section 7.4 therefore remains
+  necessary: the species classifier must not delete frames.
