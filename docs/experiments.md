@@ -709,3 +709,46 @@ the decision.
 - **Animals labelled as empty:** 11.3% of the animals, compared with
   13.9% in EXP-003. The rule of section 7.4 therefore remains
   necessary: the species classifier must not delete frames.
+
+## 10. Test Protocol of the Species Classifier
+
+This section was written before the latency measurement, before the
+species classifier was frozen and before any species prediction on the
+test split.
+
+### 10.1 Relation to Section 4
+
+Section 4 states that no other model is evaluated on the test split.
+That rule prevents the comparison of several empty-frame filters on
+test data. The species classifier solves a different task and receives
+one test evaluation of its own. The filter is not evaluated again: its
+saved test scores are reused, and its threshold remains unchanged.
+
+### 10.2 Protocol
+
+- Only the classifier selected by the rule in section 8.3 is
+  evaluated, once, on all 19,650 test images from 25 unseen cameras.
+  The seed with the highest two-stage macro F1 on the validation
+  split is used.
+- The primary metric is macro F1 over the 12 species for the two-stage
+  system. Frames that the filter rejects count as empty.
+- The goal is a macro F1 of at least 0.60. The point estimate decides
+  whether the goal is met.
+- The 95% interval comes from 10,000 resamples of the test cameras.
+- Secondary results are precision, recall and F1 per class, the
+  confusion matrix, macro F1 with merged gazelle species, macro F1
+  without the filter, and the share of animals with the correct
+  species.
+- The model, the threshold and the goal are not changed after the
+  evaluation. The result is reported regardless of the outcome.
+
+### 10.3 Limitations Known in Advance
+
+- The species distribution of the test labels and the test result of
+  the filter are already known from section 5. No species prediction
+  on the test split has been made.
+- Rare species have few test frames: buffalo 12, elephant 23,
+  guineafowl 48. Their F1 values will be uncertain, and each species
+  has the same weight in the macro F1.
+- The validation value is optimistic, because three experiments, the
+  epochs and the seed were selected on the validation split.
