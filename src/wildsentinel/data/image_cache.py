@@ -81,13 +81,19 @@ def get_image_shape(config: dict) -> tuple[int, int, int]:
 def preprocess_image(
     path: str | Path,
     config: dict,
+    info_strip: bool = True,
 ) -> np.ndarray:
-    """Convert a camera-trap image into a CHW uint8 array."""
+    """Convert a camera-trap image into a CHW uint8 array.
+
+    Dataset images carry an information strip that must be removed.
+    Images of other cameras are used completely.
+    """
 
     settings = config["preprocessing"]
 
     with Image.open(path) as source:
-        image = remove_info_strip(source).convert("RGB")
+        image = remove_info_strip(source) if info_strip else source
+        image = image.convert("RGB")
 
         resized = ImageOps.pad(
             image,
