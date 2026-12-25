@@ -607,3 +607,47 @@ The runs used a shared NVIDIA DGX Spark (GB10) with PyTorch
 and have the same SHA-256 as the original caches. A separate run of
 EXP-003 with seed 42 reproduced all metrics of the first four epochs
 exactly. Reproducibility on other hardware was not tested.
+
+## 8. Plan for EXP-005
+
+This plan was written before any training run of EXP-005 and before
+the latency measurement of its network.
+
+### 8.1 Hypothesis
+
+EXP-005 replaces MobileNetV3-Small with MobileNetV3-Large in the
+species classifier. The larger network may recognize species better
+at unseen cameras. This is an assumption: in EXP-003 the training
+loss was lower than the validation loss, so limited capacity is not
+the only possible cause of the errors.
+
+### 8.2 Setup
+
+The network is the only difference from EXP-003. Both networks start
+from the ImageNet weights `IMAGENET1K_V1`. The loss is not weighted.
+The seeds are 42, 43 and 44, and the runs use the same computer as
+EXP-003.
+
+### 8.3 Decision Rule
+
+EXP-005 is selected only if both conditions hold:
+
+1. The 95% camera-level interval of its macro F1 gain over EXP-003
+   lies above zero. The metric is that of section 6.2.
+2. The two-stage system meets a latency budget of 200 ms on the
+   Raspberry Pi 5 with four threads. The value is the sum of the 95th
+   percentiles of the filter pipeline (preprocessing and inference)
+   and of the species inference.
+
+Otherwise EXP-003 is kept. The budget of 100 ms for frames that only
+pass the filter remains unchanged.
+
+The latency is measured after the start of the training because the
+device is temporarily not accessible. The measurement does not depend
+on the trained weights, and the budget will not be changed.
+
+### 8.4 Limitations Known in Advance
+
+- EXP-005 is the third species experiment on the same validation
+  split. Repeated selection makes the validation values optimistic.
+- No further species experiment follows before the test evaluation.
