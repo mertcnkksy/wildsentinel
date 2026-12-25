@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIGS = {
     "EXP-003": ROOT / "configs" / "training_exp003.json",
     "EXP-004": ROOT / "configs" / "training_exp004.json",
+    "EXP-005": ROOT / "configs" / "training_exp005.json",
 }
 
 
@@ -71,14 +72,14 @@ class CompareSpeciesTests(unittest.TestCase):
 
         return directory
 
-    def compare(self, first, second):
+    def compare(self, first, second, candidate="EXP-004"):
         runs = {
             "EXP-003": [
                 load_run(self.write_run("EXP-003", seed, first))
                 for seed in (42, 43)
             ],
-            "EXP-004": [
-                load_run(self.write_run("EXP-004", seed, second))
+            candidate: [
+                load_run(self.write_run(candidate, seed, second))
                 for seed in (42, 43)
             ],
         }
@@ -92,6 +93,27 @@ class CompareSpeciesTests(unittest.TestCase):
         result = self.compare(0.4, 0.9)
 
         self.assertEqual(result["selected"], "EXP-004")
+
+    def test_larger_network_can_be_compared(self):
+        result = self.compare(0.4, 0.9, candidate="EXP-005")
+
+        self.assertEqual(result["selected"], "EXP-005")
+        self.assertIn("EXP-005", result["species"]["zebra"])
+
+    def test_network_change_is_not_planned_for_the_weighted_loss(self):
+        runs = {
+            name: [load_run(self.write_run(name, 42, 0.5))]
+            for name in ("EXP-003", "EXP-004")
+        }
+        runs["EXP-004"][0]["config"]["model"]["architecture"] = (
+            "mobilenet_v3_large"
+        )
+
+        with self.assertRaisesRegex(ValueError, "differ"):
+            compare(
+                runs, load_filter_scores(self.root / "filter.csv"),
+                threshold=0.5, resamples=10,
+            )
 
     def test_worse_candidate_keeps_the_plain_loss(self):
         result = self.compare(0.9, 0.4)
@@ -131,7 +153,7 @@ class CompareSpeciesTests(unittest.TestCase):
     def test_unplanned_difference_between_runs(self):
         runs = {
             name: [load_run(self.write_run(name, 42, 0.5))]
-            for name in CONFIGS
+            for name in ("EXP-003", "EXP-004")
         }
         changed = copy.deepcopy(runs)
         changed["EXP-004"][0]["config"]["dataloader"]["batch_size"] = 32

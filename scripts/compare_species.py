@@ -1,8 +1,9 @@
-"""Compare the plain and weighted species experiments on validation data.
+"""Compare a species experiment with EXP-003 on validation data.
 
-The decision rule was fixed before the training runs: EXP-004 is
+The decision rule was fixed before the training runs: the candidate is
 selected only if the 95% camera-level interval of its macro F1 gain lies
-above zero. Otherwise the simpler EXP-003 is kept.
+above zero. Otherwise the simpler EXP-003 is kept. EXP-005 must also meet
+the latency budget on the Raspberry Pi 5, which is measured separately.
 
 Frames that the frozen empty-frame filter rejects count as empty, so the
 result describes the complete two-stage system. The test split is never
@@ -28,7 +29,10 @@ from wildsentinel.evaluation.species import (
 
 
 BASELINE = "EXP-003"
-CANDIDATE = "EXP-004"
+PLANNED_CHANGES = {
+    "EXP-004": ("loss", "class_weights"),
+    "EXP-005": ("model", "architecture"),
+}
 SEEDS = (42, 43, 44)
 GAZELLES = ("gazellegrants", "gazellethomsons")
 
@@ -68,7 +72,7 @@ def load_filter_scores(path):
     return scores
 
 
-def shared_settings(config):
+def shared_settings(config, planned):
     """Remove the settings that are planned to differ."""
 
     config = copy.deepcopy(config)
@@ -76,14 +80,16 @@ def shared_settings(config):
     for key in ("id", "name", "seed"):
         del config["experiment"][key]
 
-    del config["loss"]["class_weights"]
+    section, key = planned
+    del config[section][key]
 
     return config
 
 
-def check_runs(runs):
+def check_runs(runs, candidate):
     """Require equal data, settings and seeds for both experiments."""
 
+    planned = PLANNED_CHANGES[candidate]
     everything = [run for group in runs.values() for run in group]
     reference = everything[0]
 
@@ -94,8 +100,8 @@ def check_runs(runs):
         ]
 
     for run in everything:
-        if shared_settings(run["config"]) != shared_settings(
-            reference["config"]
+        if shared_settings(run["config"], planned) != shared_settings(
+            reference["config"], planned
         ):
             raise ValueError("Runs differ in unplanned settings")
 
@@ -104,7 +110,7 @@ def check_runs(runs):
 
     seeds = [
         [run["config"]["experiment"]["seed"] for run in runs[name]]
-        for name in (BASELINE, CANDIDATE)
+        for name in (BASELINE, candidate)
     ]
 
     if seeds[0] != seeds[1]:
@@ -114,7 +120,8 @@ def check_runs(runs):
 def compare(runs, filter_scores, threshold, resamples=10_000):
     """Apply the decision rule and describe both experiments."""
 
-    check_runs(runs)
+    candidate = next(name for name in runs if name != BASELINE)
+    check_runs(runs, candidate)
 
     rows = runs[BASELINE][0]["rows"]
     names = runs[BASELINE][0]["config"]["dataset"]["class_names"]
@@ -151,14 +158,14 @@ def compare(runs, filter_scores, threshold, resamples=10_000):
     merged[position[GAZELLES[1]]] = position[GAZELLES[0]]
 
     bootstrap = paired_macro_f1_bootstrap(
-        labels, system[BASELINE], system[CANDIDATE], cameras,
+        labels, system[BASELINE], system[candidate], cameras,
         len(names), resamples=resamples,
     )
     improved = bootstrap["interval_95"][0] > 0
 
     return {
         "bootstrap": bootstrap,
-        "selected": CANDIDATE if improved else BASELINE,
+        "selected": candidate if improved else BASELINE,
         "seeds": [
             run["config"]["experiment"]["seed"] for run in runs[BASELINE]
         ],
@@ -205,6 +212,10 @@ def report(result):
     def values(items):
         return " ".join(f"{item:.4f}" for item in items)
 
+    candidate = next(
+        name for name in result["system_macro_f1"] if name != BASELINE
+    )
+
     print("Seeds:", *result["seeds"])
 
     for title, key in (
@@ -219,17 +230,17 @@ def report(result):
             print(f"  {name}  {values(items)}  mean {np.mean(items):.4f}")
 
     print(f"\n{'Two-stage F1':17}{'frames':>8}{'cameras':>9}"
-          f"{BASELINE:>10}{CANDIDATE:>10}")
+          f"{BASELINE:>10}{candidate:>10}")
 
     for name, item in result["species"].items():
         print(f"{name:17}{item['frames']:8}{item['cameras']:9}"
-              f"{item[BASELINE]:10.3f}{item[CANDIDATE]:10.3f}")
+              f"{item[BASELINE]:10.3f}{item[candidate]:10.3f}")
 
     bootstrap = result["bootstrap"]
     low, high = bootstrap["interval_95"]
 
     print("\nBest epochs:", result["best_epochs"])
-    print(f"Macro F1 gain of {CANDIDATE}: {bootstrap['difference']:+.4f} "
+    print(f"Macro F1 gain of {candidate}: {bootstrap['difference']:+.4f} "
           f"[{low:+.4f}, {high:+.4f}] | {bootstrap['groups']} cameras")
     print("SELECTED:", result["selected"])
 
@@ -237,18 +248,22 @@ def report(result):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--candidate", choices=sorted(PLANNED_CHANGES), required=True)
+    parser.add_argument(
         "--runs", type=Path, default=Path("data/experiments/species"))
     parser.add_argument(
         "--filter-predictions", type=Path,
         default=Path("data/experiments/seeds/seed-43/EXP-002/"
                      "onnx_evaluation/validation_predictions.csv"))
-    parser.add_argument(
-        "--output", type=Path,
-        default=Path("data/experiments/comparisons/EXP-003-EXP-004.json"))
+    parser.add_argument("--output", type=Path)
     arguments = parser.parse_args()
+    output = arguments.output or Path(
+        "data/experiments/comparisons",
+        f"{BASELINE}-{arguments.candidate}.json",
+    )
 
-    if arguments.output.exists():
-        raise FileExistsError(arguments.output)
+    if output.exists():
+        raise FileExistsError(output)
 
     frozen = json.loads(
         Path("configs/empty_frame_filter.json").read_text(encoding="utf-8")
@@ -258,7 +273,7 @@ def main():
             load_run(arguments.runs / f"seed-{seed}" / name)
             for seed in SEEDS
         ]
-        for name in (BASELINE, CANDIDATE)
+        for name in (BASELINE, arguments.candidate)
     }
     result = compare(
         runs, load_filter_scores(arguments.filter_predictions),
@@ -266,11 +281,11 @@ def main():
     )
     report(result)
 
-    arguments.output.parent.mkdir(parents=True, exist_ok=True)
-    arguments.output.write_text(
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(
         json.dumps(result, indent=2) + "\n", encoding="utf-8"
     )
-    print("Saved:", arguments.output)
+    print("Saved:", output)
 
 
 if __name__ == "__main__":
