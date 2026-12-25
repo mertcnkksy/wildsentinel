@@ -534,3 +534,76 @@ as secondary results. They do not influence the decision.
   model and all settings of the second stage are frozen.
 - The empty-frame filter was already evaluated on the test split.
   Its result must not influence the choices for the second stage.
+
+## 7. Validation Results of EXP-003 and EXP-004
+
+All six runs finished on 24 December 2026 at commit `4e53544`. They
+followed the plan in section 6. The decision rule selects EXP-003.
+Class weighting lowered the result.
+
+### 7.1 Decision
+
+| Macro F1, two-stage system | Seed 42 | Seed 43 | Seed 44 | Mean |
+|----------------------------|--------:|--------:|--------:|-----:|
+| EXP-003, plain loss | 0.6234 | 0.6264 | 0.6243 | 0.6247 |
+| EXP-004, weighted loss | 0.5704 | 0.5718 | 0.5719 | 0.5714 |
+
+The difference is -0.0534 with a 95% camera-level interval of
+-0.0731 to -0.0347. The macro F1 of the classifier without the
+filter is 0.6245 for EXP-003 and 0.5659 for EXP-004.
+
+With both gazelle species merged, the mean macro F1 over the
+remaining 11 species classes is 0.6375 and 0.5865.
+
+### 7.2 Results by Species
+
+The values are means over three seeds for the two-stage system.
+Precision and recall belong to EXP-003.
+
+| Class | Frames | Cameras | Precision | Recall | F1 | F1, EXP-004 |
+|-------|-------:|--------:|----------:|-------:|---:|------------:|
+| Empty | 14,982 | 25 | 0.979 | 0.977 | 0.978 | 0.966 |
+| Thomson's gazelle | 1,096 | 17 | 0.844 | 0.870 | 0.856 | 0.814 |
+| Lion | 160 | 10 | 0.889 | 0.767 | 0.823 | 0.820 |
+| Elephant | 152 | 15 | 0.836 | 0.737 | 0.781 | 0.720 |
+| Zebra | 242 | 14 | 0.779 | 0.771 | 0.774 | 0.729 |
+| Spotted hyena | 80 | 13 | 0.714 | 0.683 | 0.698 | 0.562 |
+| Hartebeest | 63 | 10 | 0.689 | 0.704 | 0.696 | 0.682 |
+| Giraffe | 93 | 14 | 0.572 | 0.767 | 0.650 | 0.593 |
+| Warthog | 76 | 14 | 0.638 | 0.491 | 0.553 | 0.486 |
+| Grant's gazelle | 134 | 15 | 0.529 | 0.495 | 0.509 | 0.446 |
+| Buffalo | 54 | 8 | 0.620 | 0.432 | 0.507 | 0.501 |
+| Reedbuck | 51 | 10 | 0.529 | 0.451 | 0.484 | 0.415 |
+| Guineafowl | 68 | 6 | 0.133 | 0.221 | 0.164 | 0.089 |
+
+The weighted loss raised the recall of several rare species, for
+example reedbuck from 0.451 to 0.536. It lowered their precision
+more, because more empty frames and common species were assigned to
+them.
+
+### 7.3 Error Analysis
+
+This analysis was not planned and is exploratory.
+
+- **Missed as empty:** The two-stage system assigns the empty class
+  to 13.9% of the animals. The filter alone rejects 3.0%.
+- **Gazelles:** 29% of the Grant's gazelles are classified as
+  Thomson's gazelles.
+- **Camera J12:** It provides 50 of the 68 guineafowl and 25 of the
+  54 buffalo frames. Only 10% and 4% of them are correct. The low
+  F1 of both species therefore depends strongly on one camera.
+
+### 7.4 Consequence for the System
+
+The recall goal of 95% applies to the filter. It would not hold if
+frames were also deleted when the species classifier reports the
+empty class: only 86.1% of the animals would remain. The classifier
+must therefore label the forwarded frames and must not delete them.
+
+### 7.5 Reproducibility
+
+The runs used a shared NVIDIA DGX Spark (GB10) with PyTorch
+2.13.0+cu132. The train and validation caches were rebuilt there
+and have the same SHA-256 as the original caches. A separate run of
+EXP-003 with seed 42 reproduced all metrics of the first four epochs
+exactly. Reproducibility on other hardware was not tested.
