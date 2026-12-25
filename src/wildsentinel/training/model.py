@@ -4,7 +4,9 @@ from copy import deepcopy
 
 from torch import Tensor, nn
 from torchvision.models import (
+    MobileNet_V3_Large_Weights,
     MobileNet_V3_Small_Weights,
+    mobilenet_v3_large,
     mobilenet_v3_small,
 )
 
@@ -21,10 +23,10 @@ TRAINING_STAGES = (
 
 
 class EmptyFrameClassifier(nn.Module):
-    """MobileNetV3-Small camera-trap classifier.
+    """MobileNetV3 camera-trap classifier.
 
-    The number of outputs follows the configuration, so the species
-    classifier uses the same network and training stages.
+    The network size and the number of outputs follow the
+    configuration. All classifiers use the same training stages.
     """
 
     def __init__(
@@ -42,7 +44,13 @@ class EmptyFrameClassifier(nn.Module):
 
         model_config = config["model"]
 
-        if model_config["architecture"] != "mobilenet_v3_small":
+        if model_config["architecture"] == "mobilenet_v3_small":
+            constructor = mobilenet_v3_small
+            pretrained_weights = MobileNet_V3_Small_Weights
+        elif model_config["architecture"] == "mobilenet_v3_large":
+            constructor = mobilenet_v3_large
+            pretrained_weights = MobileNet_V3_Large_Weights
+        else:
             raise ValueError("Unsupported model architecture")
 
         self.training_config = deepcopy(config["training"])
@@ -55,9 +63,9 @@ class EmptyFrameClassifier(nn.Module):
             if model_config["weights"] != "IMAGENET1K_V1":
                 raise ValueError("Unsupported pretrained weights")
 
-            weights = MobileNet_V3_Small_Weights.IMAGENET1K_V1
+            weights = pretrained_weights.IMAGENET1K_V1
 
-        network = mobilenet_v3_small(
+        network = constructor(
             weights=weights,
             dropout=model_config["dropout"],
         )

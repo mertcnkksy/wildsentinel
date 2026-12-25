@@ -25,6 +25,7 @@ from wildsentinel.training.model import build_model
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs" / "training_exp003.json"
 WEIGHTED = ROOT / "configs" / "training_exp004.json"
+LARGE = ROOT / "configs" / "training_exp005.json"
 
 
 def flatten(value, prefix=""):
@@ -72,6 +73,20 @@ class SpeciesConfigTests(unittest.TestCase):
                 "experiment.id",
                 "experiment.name",
                 "loss.class_weights",
+            },
+        )
+
+    def test_large_experiment_changes_only_the_network(self):
+        first = flatten(self.config)
+        second = flatten(load_training_config(LARGE))
+
+        self.assertEqual(first.keys(), second.keys())
+        self.assertEqual(
+            {key for key in first if first[key] != second[key]},
+            {
+                "experiment.id",
+                "experiment.name",
+                "model.architecture",
             },
         )
 
@@ -130,6 +145,40 @@ class SpeciesConfigTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             validate_training_config(config)
+
+    def test_unknown_architecture(self):
+        self.assert_invalid("model.architecture", "resnet18")
+
+    def test_empty_frame_filter_uses_the_small_network(self):
+        config = load_training_config(
+            ROOT / "configs" / "training_exp002.json"
+        )
+        config["model"]["architecture"] = "mobilenet_v3_large"
+
+        with self.assertRaises(ValueError):
+            validate_training_config(config)
+
+    def test_large_network(self):
+        small = build_model(self.config, pretrained=False)
+        large = build_model(
+            load_training_config(LARGE), pretrained=False
+        )
+
+        self.assertEqual(large.classifier[3].out_features, 13)
+        self.assertGreater(
+            large.parameter_summary()["total"],
+            2 * small.parameter_summary()["total"],
+        )
+
+    def test_large_network_trains_only_the_last_layer_first(self):
+        model = build_model(load_training_config(LARGE), pretrained=False)
+        summary = model.parameter_summary()
+
+        self.assertEqual(summary["trainable"], summary["last_layer"])
+        self.assertEqual(
+            [group["name"] for group in model.optimizer_groups()],
+            ["last_layer"],
+        )
 
     def test_model_has_one_output_per_class(self):
         model = build_model(self.config, pretrained=False)

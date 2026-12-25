@@ -14,6 +14,11 @@ MONITORS = {
     SPECIES_TASK: "val_macro_f1",
 }
 
+ARCHITECTURES = {
+    EMPTY_FRAME_TASK: ("mobilenet_v3_small",),
+    SPECIES_TASK: ("mobilenet_v3_small", "mobilenet_v3_large"),
+}
+
 
 def _positive_int(value, name: str) -> None:
     if type(value) is not int or value <= 0:
@@ -162,7 +167,7 @@ def validate_training_config(config: dict) -> None:
 
     # Model
 
-    if model.get("architecture") != "mobilenet_v3_small":
+    if model.get("architecture") not in ARCHITECTURES[task]:
         raise ValueError("Unsupported model architecture")
 
     if model.get("weights") != "IMAGENET1K_V1":
