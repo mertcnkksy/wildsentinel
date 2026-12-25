@@ -10,6 +10,7 @@ from wildsentinel.evaluation.species import (
     class_f1,
     confusion_matrix,
     macro_f1,
+    macro_f1_bootstrap,
     paired_macro_f1_bootstrap,
     two_stage_predictions,
 )
@@ -120,6 +121,19 @@ class PairedBootstrapTests(unittest.TestCase):
             result["difference"],
             result["candidate"] - result["baseline"],
         )
+
+    def test_single_result_interval_contains_the_value(self):
+        result = macro_f1_bootstrap(
+            self.labels, self.candidate[0], self.groups, 4,
+            resamples=500, seed=42,
+        )
+        low, high = result["interval_95"]
+
+        self.assertAlmostEqual(result["value"], macro_f1(
+            confusion_matrix(self.labels, self.candidate[0], 4)
+        ))
+        self.assertLess(low, result["value"])
+        self.assertGreater(high, result["value"])
 
     def test_result_is_reproducible(self):
         self.assertEqual(

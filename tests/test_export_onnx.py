@@ -102,6 +102,33 @@ class TestExportOnnx(unittest.TestCase):
 
         self.assertEqual(file_sha256(self.output), before)
 
+    def test_species_model_has_one_output_per_class(self):
+        config = json.loads(
+            CONFIG_PATH.with_name("training_exp005.json")
+            .read_text(encoding="utf-8")
+        )
+        checkpoint = self.root / "species.pt"
+        torch.save(
+            {
+                "epoch": 2,
+                "stage": FINE_TUNING,
+                "config": config,
+                "model": build_model(
+                    config, pretrained=False
+                ).state_dict(),
+            },
+            checkpoint,
+        )
+        metadata = export_classifier(
+            checkpoint, self.root / "species.onnx", 96, 64
+        )
+
+        self.assertEqual(metadata["output"]["shape"], [1, 13])
+        self.assertEqual(
+            metadata["output"]["class_names"],
+            config["dataset"]["class_names"],
+        )
+
     def test_invalid_arguments(self):
         for name, width, height in (
             ("a.onnx", 0, 64),

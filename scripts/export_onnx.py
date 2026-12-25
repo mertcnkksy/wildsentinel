@@ -61,6 +61,7 @@ def measure_parity(
     onnx_path: Path,
     height: int,
     width: int,
+    classes: int,
 ) -> float:
     """Return the largest logit difference on seeded inputs."""
 
@@ -86,7 +87,7 @@ def measure_parity(
             {INPUT_NAME: images.numpy()},
         )[0]
 
-        if actual.shape != (1, 2) or not np.isfinite(actual).all():
+        if actual.shape != (1, classes) or not np.isfinite(actual).all():
             raise ValueError("Invalid ONNX output")
 
         largest = max(largest, float(np.abs(actual - expected).max()))
@@ -116,6 +117,7 @@ def export_classifier(
 
     model, checkpoint = load_classifier(checkpoint_path)
     dataset = checkpoint["config"]["dataset"]
+    classes = len(dataset["class_names"])
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     temporary = output_path.with_name(f".{output_path.name}.partial")
@@ -136,7 +138,9 @@ def export_classifier(
         graph = onnx.load(temporary)
         onnx.checker.check_model(graph, full_check=True)
 
-        difference = measure_parity(model, temporary, height, width)
+        difference = measure_parity(
+            model, temporary, height, width, classes
+        )
 
         if difference > PARITY_TOLERANCE:
             raise ValueError(f"ONNX parity failed: {difference}")
@@ -155,7 +159,7 @@ def export_classifier(
             },
             "output": {
                 "name": OUTPUT_NAME,
-                "shape": [1, 2],
+                "shape": [1, classes],
                 "class_names": dataset["class_names"],
             },
             "normalization": checkpoint["config"]["normalization"],

@@ -60,6 +60,55 @@ def two_stage_predictions(predictions, animal_scores, threshold) -> np.ndarray:
     return np.where(animal_scores >= threshold, predictions, 0)
 
 
+def confusion_by_group(
+    labels, predictions, groups, num_classes: int
+) -> np.ndarray:
+    """Return one confusion matrix per camera, ordered by name."""
+
+    labels = np.asarray(labels)
+    predictions = np.asarray(predictions)
+    names, index = np.unique(np.asarray(groups), return_inverse=True)
+
+    return np.stack([
+        confusion_matrix(
+            labels[index == item], predictions[index == item], num_classes
+        )
+        for item in range(len(names))
+    ])
+
+
+def macro_f1_bootstrap(
+    labels,
+    predictions,
+    groups,
+    num_classes: int,
+    resamples: int = 10_000,
+    seed: int = 42,
+) -> dict:
+    """Return macro F1 with a 95% interval over whole cameras."""
+
+    counts = confusion_by_group(
+        labels, predictions, groups, num_classes
+    ).astype(np.float64)
+    generator = np.random.default_rng(seed)
+    values = np.empty(resamples)
+
+    for item in range(resamples):
+        chosen = generator.integers(0, len(counts), len(counts))
+        multiplicity = np.bincount(chosen, minlength=len(counts))
+        values[item] = macro_f1(np.tensordot(multiplicity, counts, 1))
+
+    return {
+        "value": float(macro_f1(counts.sum(axis=0))),
+        "interval_95": [
+            float(value) for value in np.percentile(values, [2.5, 97.5])
+        ],
+        "groups": len(counts),
+        "resamples": resamples,
+        "seed": seed,
+    }
+
+
 def paired_macro_f1_bootstrap(
     labels,
     baseline: list,
@@ -74,24 +123,14 @@ def paired_macro_f1_bootstrap(
     if not baseline or len(baseline) != len(candidate):
         raise ValueError("Expected the same number of seeds")
 
-    labels = np.asarray(labels)
-    names, group_index = np.unique(np.asarray(groups), return_inverse=True)
-
-    def by_group(predictions):
-        predictions = np.asarray(predictions)
-
-        return np.stack([
-            confusion_matrix(
-                labels[group_index == index],
-                predictions[group_index == index],
-                num_classes,
-            )
-            for index in range(len(names))
-        ])
+    names = np.unique(np.asarray(groups))
 
     # Axes: experiment, seed, camera, true class, predicted class
     counts = np.stack([
-        np.stack([by_group(item) for item in experiment])
+        np.stack([
+            confusion_by_group(labels, item, groups, num_classes)
+            for item in experiment
+        ])
         for experiment in (baseline, candidate)
     ]).astype(np.float64)
 
