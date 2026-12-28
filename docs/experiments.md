@@ -752,3 +752,132 @@ saved test scores are reused, and its threshold remains unchanged.
   has the same weight in the macro F1.
 - The validation value is optimistic, because three experiments, the
   epochs and the seed were selected on the validation split.
+
+## 11. Latency and Selection of the Species Classifier
+
+The latency was measured on 28 December 2026 with the device, runtime,
+20 images and four rounds of section 2.5, using four threads. The
+Raspberry Pi 5 had no heatsink and no fan. The species models had the
+architectures of EXP-003 and EXP-005 with untrained weights.
+
+### 11.1 Latency
+
+All values are milliseconds.
+
+| Model | Inference median | Inference p95 | Two-stage p95 |
+|-------|-----------------:|--------------:|--------------:|
+| EXP-003, MobileNetV3-Small | 16.3 | 20.8 | 110.8 |
+| EXP-005, MobileNetV3-Large | 48.6 | 59.6 | 149.6 |
+
+The two-stage value is the sum defined in section 8.3. The p95 of the
+filter pipeline was 90.1 ms and stayed below its budget of 100 ms.
+
+### 11.2 Decision
+
+EXP-005 meets the budget of 200 ms. It also met the macro F1 condition
+in section 9.1, so it is selected. Seed 43 has the highest two-stage
+macro F1 on the validation split.
+
+The exported float32 model reached 0.6572 on the validation split
+(95% interval 0.5723 to 0.7390). The label of 17 of 17,251 images
+changed compared with the FP16 evaluation, and macro F1 changed by
+-0.0003. The settings are frozen in `configs/species_classifier.json`.
+
+### 11.3 Thermal Limits
+
+The temperature rose from 46.9 °C to 82.6 °C. The device reported
+frequency capping and throttling from the third round on, but no low
+voltage. The p95 of the EXP-005 inference rose from 48.3 ms in the first
+round to 59.8 ms in the last round. The sum of the slowest rounds of
+both stages is 158.1 ms, which also meets the budget.
+
+The values therefore include thermal throttling under continuous load. A
+camera trap has pauses between photos, but a closed housing removes less
+heat. The effect of a cooler, sustained operation and energy use were
+not measured.
+
+## 12. Test Results of the Species Classifier
+
+The test evaluation ran once on 28 December 2026 at commit `c64478b`.
+The model, threshold and goal followed the protocol in section 10. The
+goal was met.
+
+| Metric | Validation | Test | 95% camera-level interval, test |
+|--------|-----------:|-----:|--------------------------------:|
+| Macro F1, two-stage system | 0.6572 | 0.6397 | 0.5694 to 0.7022 |
+
+| Goal | Result | Status |
+|------|-------:|--------|
+| Macro F1 of at least 0.60 | 0.6397 | Met |
+
+The lower limit of the interval lies below 0.60. The point estimate
+meets the goal, but the data do not exclude a lower value for other
+cameras.
+
+| Secondary metric | Test |
+|------------------|-----:|
+| Macro F1 without the filter | 0.6370 |
+| Macro F1 with merged gazelle species | 0.6611 |
+| Animals with the correct species | 77.4% |
+| Animals removed by the filter | 1.6% |
+| Forwarded animals labelled as empty | 7.6% |
+
+### 12.1 Results by Species
+
+| Class | Frames | Cameras | Precision | Recall | F1 | Validation F1 |
+|-------|-------:|--------:|----------:|-------:|---:|--------------:|
+| Empty | 16,724 | 25 | 0.984 | 0.982 | 0.983 | 0.974 |
+| Zebra | 644 | 15 | 0.983 | 0.797 | 0.880 | 0.908 |
+| Thomson's gazelle | 1,408 | 19 | 0.817 | 0.849 | 0.833 | 0.815 |
+| Lion | 118 | 11 | 0.719 | 0.780 | 0.748 | 0.808 |
+| Warthog | 161 | 16 | 0.690 | 0.745 | 0.716 | 0.362 |
+| Giraffe | 74 | 12 | 0.679 | 0.716 | 0.697 | 0.598 |
+| Elephant | 23 | 5 | 0.607 | 0.739 | 0.667 | 0.866 |
+| Spotted hyena | 128 | 21 | 0.643 | 0.648 | 0.646 | 0.750 |
+| Hartebeest | 57 | 11 | 0.581 | 0.632 | 0.605 | 0.789 |
+| Buffalo | 12 | 4 | 0.474 | 0.750 | 0.581 | 0.602 |
+| Guineafowl | 48 | 7 | 0.410 | 0.896 | 0.562 | 0.169 |
+| Grant's gazelle | 191 | 15 | 0.420 | 0.466 | 0.442 | 0.527 |
+| Reedbuck | 62 | 10 | 0.395 | 0.242 | 0.300 | 0.690 |
+
+### 12.2 Error Analysis
+
+This analysis was performed after the evaluation and is exploratory.
+
+- **Reedbuck:** Only 15 of 62 frames were correct. 33 were labelled as
+  Thomson's gazelle and 8 as Grant's gazelle. One camera (E03) provides
+  39 of the 62 frames.
+- **Gazelles:** 65 of 191 Grant's gazelles were labelled as Thomson's
+  gazelle, and 75 Thomson's gazelles as Grant's gazelle.
+- **False labels on empty frames:** The species model labelled 5,274 of
+  the 5,571 empty frames forwarded by the filter as empty. The other
+  297 received a species, 144 of them Thomson's gazelle.
+- **Single cameras:** Camera H01 provides 34 of 54 false warthog labels
+  and 33 of 62 false guineafowl labels. No single camera decides the
+  result: macro F1 stays between 0.621 and 0.655 when any one camera is
+  left out.
+- **Change from validation:** The F1 values of single species differ
+  strongly between the splits in both directions. Results for one
+  species depend on few cameras and should not be read as general
+  properties of the model.
+
+### 12.3 Conclusion
+
+At unseen cameras the system gave 77.4% of the labelled animals the
+correct species. Labels of common, distinctive species such as zebra
+are more reliable than those of similar antelopes.
+
+The species label remains additional information. If frames labelled as
+empty were also deleted, the share of kept animals would fall from
+98.4% to 90.9%. The filter alone therefore decides which frames are
+removed.
+
+### 12.4 Limitations
+
+- The limitations of section 5.4 also apply here.
+- Buffalo and elephant have 12 and 23 test frames. Their values are
+  uncertain.
+- The training used labels of whole sequences. Some errors may be
+  frames without a clearly visible animal.
+- The test split is no longer unseen for the species classifier. Any
+  later change of the model needs new test data.
