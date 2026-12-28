@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "task": "species_classification",
+  "frozen_at": "2026-12-28T20:17:25+00:00",
+  "selection": {
+    "experiment": "EXP-005",
+    "seed": 43,
+    "macro_f1_condition_met": true,
+    "latency_condition_met": true,
+    "latency_p95_ms": 149.63635575,
+    "candidate_latency_p95_ms": 149.63635575,
+    "latency_budget_ms": 200.0,
+    "comparison_sha256": "ead16ff9830aac2aff4ea1e3bb093bc09e2b67f55eb7447a042582bc23c0fab6",
+    "latency_sha256": "b8cf5a07e1f5eb3b6ae29ae3554321de514405eb43e9673a7a78930e5279ce68"
+  },
+  "model": {
+    "experiment": "EXP-005",
+    "seed": 43,
+    "checkpoint_epoch": 17,
+    "checkpoint_sha256": "777c1ddb0f8836a1ba69045d73ce1a03aae72831709a39e2c91ca0659e00c5bb",
+    "onnx_sha256": "a369da0ccb478a34e9358d41f257f0683dcc7e682a7627b5ee69dfcefe88cdcd",
+    "input_shape": [
+      1,
+      3,
+      336,
+      480
+    ],
+    "class_names": [
+      "empty",
+      "buffalo",
+      "elephant",
+      "gazellegrants",
+      "gazellethomsons",
+      "giraffe",
+      "guineafowl",
+      "hartebeest",
+      "hyenaspotted",
+      "lion",
+      "reedbuck",
+      "warthog",
+      "zebra"
+    ],
+    "normalization": {
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    }
+  },
+  "decision": {
+    "rule": "label forwarded frames with the most probable class",
+    "filter_onnx_sha256": "e5e677e2e6afe9dcd47f6d4ebda30f446ad8ea1c2727eec30bbfa6870bdb166e",
+    "filter_threshold": 0.0199695451409338,
+    "removes_frames": false
+  },
+  "validation": {
+    "images": 17251,
+    "two_stage_macro_f1": {
+      "value": 0.6571679387440663,
+      "interval_95": [
+        0.572315524480052,
+        0.7390022902040251
+      ],
+      "groups": 25,
+      "resamples": 10000,
+      "seed": 42
+    },
+    "species_f1": {
+      "empty": 0.9741414141414141,
+      "buffalo": 0.6021505376344086,
+      "elephant": 0.8664259927797834,
+      "gazellegrants": 0.5271317829457365,
+      "gazellethomsons": 0.815028901734104,
+      "giraffe": 0.5984251968503937,
+      "guineafowl": 0.16883116883116883,
+      "hartebeest": 0.7894736842105263,
+      "hyenaspotted": 0.75,
+      "lion": 0.8080808080808081,
+      "reedbuck": 0.6902654867256637,
+      "warthog": 0.3619047619047619,
+      "zebra": 0.9082969432314411
+    }
+  },
+  "comparison_with_training_precision": {
+    "macro_f1_change": -0.000277378742063239,
+    "changed_labels": 17
+  },
+  "runtime": {
+    "onnxruntime": "1.32.0",
+    "provider": "CPUExecutionProvider",
+    "precision": "float32"
+  }
+}
