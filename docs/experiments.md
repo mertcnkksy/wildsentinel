@@ -4,9 +4,10 @@ This document records completed experiments and the plans
 of upcoming ones. Results of an upcoming experiment are
 added only after its plan has been committed.
 
-All results below refer to the validation split. The test
-split has not been used for training, checkpoint selection,
-threshold selection or error analysis.
+Results refer to the validation split unless stated otherwise.
+Test results appear only in sections 5 and 12. The test split
+was not used for training, checkpoint selection, threshold
+selection or model selection.
 
 ## 1. EXP-001: MobileNetV3-Small Baseline at 320 × 224
 
@@ -881,3 +882,33 @@ removed.
   frames without a clearly visible animal.
 - The test split is no longer unseen for the species classifier. Any
   later change of the model needs new test data.
+
+## 13. Demonstration on the Raspberry Pi 5
+
+The demonstration ran on 28 and 29 December 2026 with
+`scripts/run_camera_trap.py` and the frozen models. The device had no
+heatsink and no fan. The demonstration checks the software on the
+device. It does not measure accuracy.
+
+### 13.1 Photo Folder
+
+40 test photos were drawn at random with a fixed seed: 20 with an animal
+and 20 without. The decision and label matched the saved test
+predictions of the workstation for all 40 photos. The largest difference
+of an animal score was 0.000006.
+
+| Photos | Count | Mean time per photo |
+|--------|------:|--------------------:|
+| Removed by the filter | 17 | 81 ms |
+| Kept and labelled | 23 | 150 ms |
+
+### 13.2 Live Camera
+
+Six photos were taken with an IMX219 camera module at 2048 × 1434
+pixels and intervals of 10 seconds. All six were captured, classified
+and reported without an error. The processing took 76 to 181 ms per
+photo and does not include the capture.
+
+The scenes were indoors and outside the training domain, so the labels
+have no scientific value. Field operation, night photos with infrared
+light and long runs were not tested.
