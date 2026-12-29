@@ -152,10 +152,17 @@ Further documentation:
 
 The photos come from Snapshot Serengeti, Season 1, provided by
 [LILA BC](https://lila.science/datasets/snapshot-serengeti) under the
-Community Data License Agreement (permissive variant). They are not part
-of this repository.
+[Community Data License Agreement, Permissive, Version 1.0](https://cdla.dev/permissive-1-0/).
+The dataset is not part of this repository. The six photos in
+`docs/images/examples.jpg` come from it. They were reduced in size and
+arranged with captions.
 
 > Swanson AB, Kosmala M, Lintott CJ, Simpson RJ, Smith A, Packer C
 > (2015). Snapshot Serengeti, high-frequency annotated camera trap
 > images of 40 mammalian species in an African savanna. *Scientific
 > Data* 2: 150026. https://doi.org/10.1038/sdata.2015.26
+
+## License
+
+The code is released under the [MIT License](LICENSE). The example
+photos remain under the license of the dataset.
