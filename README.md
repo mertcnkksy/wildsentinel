@@ -21,6 +21,12 @@ Only the filter decides whether a photo is removed. The species label is
 additional information. In the program, "removed" is a mark in the
 report: source photos are never deleted.
 
+![Six camera-trap photos with the decisions of the system](docs/images/examples.jpg)
+
+Photos processed on the Raspberry Pi 5. They were picked by hand to show
+each kind of outcome, including errors, and do not measure accuracy.
+Photos: Snapshot Serengeti, see [Data](#data).
+
 ## Results
 
 Each model was evaluated once on 19,650 test photos from 25 cameras that
@@ -43,6 +49,12 @@ The system gave 77.4% of the animals the correct species.
 | Warthog | 161 | 0.72 | Guineafowl | 48 | 0.56 |
 | Giraffe | 74 | 0.70 | Grant's gazelle | 191 | 0.44 |
 | Elephant | 23 | 0.67 | Reedbuck | 62 | 0.30 |
+
+![Confusion matrix of the test evaluation](docs/images/confusion-matrix.png)
+
+Each row shows how the photos of one true label were decided, in percent.
+Photos removed by the filter count as "No animal". Blank cells are shares
+that round to zero.
 
 ### Latency on the Raspberry Pi 5
 
@@ -108,6 +120,7 @@ strip at the bottom.
 | Export and freeze the models | `scripts/export_onnx.py`, `scripts/freeze_operating_point.py`, `scripts/freeze_species_classifier.py` |
 | Measure the latency | `scripts/benchmark_onnx.py` |
 | Evaluate on the test split | `scripts/evaluate_test.py`, `scripts/evaluate_test_species.py` |
+| Draw the figures above | `scripts/plot_readme_figures.py` |
 
 The training environment is described in `requirements-training.txt` and
 `requirements-export.txt`. Run the tests from the repository root:
